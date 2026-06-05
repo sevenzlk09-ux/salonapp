@@ -1,8 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ── Network permissions ───────────────────────────────────────────────
+         Required for Image.network() calls (lh3.googleusercontent.com CDN).
+         Without this, ALL network images fail silently in release builds even
+         though they appear fine in debug builds (which include it by default).
+    ──────────────────────────────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="rootx"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="false">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
