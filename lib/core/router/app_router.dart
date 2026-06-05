@@ -9,6 +9,8 @@ import '../../features/auth/presentation/forgot_password_success_page.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/services/presentation/service_details_page.dart';
 import '../../features/bookings/presentation/booking_page.dart';
+import '../../features/bookings/presentation/booking_success_page.dart';
+
 
 
 
@@ -130,7 +132,27 @@ final appRouter = GoRouter(
       ),
     ),
 
+    // ── Booking Success ──────────────────────────────────────────────────────
+    GoRoute(
+      path: '/booking-success',
+      name: 'booking_success',
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, String>?;
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: BookingSuccessPage(
+            serviceName: extra?['serviceName'],
+            dateTime: extra?['dateTime'],
+            barberName: extra?['barberName'],
+          ),
+          transitionsBuilder: AppAnimations.fadePageTransition,
+          transitionDuration: AppAnimations.medium,
+        );
+      },
+    ),
+
     // ── Future routes — add below as screens are built ───────────────────────
+
 
 
     // GoRoute(path: '/services',  name: 'services',  ...)

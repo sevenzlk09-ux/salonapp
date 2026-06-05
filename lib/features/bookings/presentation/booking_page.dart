@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+
 
 
 class BookingPage extends StatefulWidget {
@@ -19,7 +19,7 @@ class _BookingPageState extends State<BookingPage> {
   String? _selectedTimeSlot;
   int _currentStep = 1; // 1 = Service, 2 = Time, 3 = Confirm
   bool _isSecuring = false;
-  bool _showSuccessModal = false;
+
 
   // Form Controllers
   final TextEditingController _nameController = TextEditingController();
@@ -80,10 +80,19 @@ class _BookingPageState extends State<BookingPage> {
       if (mounted) {
         setState(() {
           _isSecuring = false;
-          _showSuccessModal = true;
         });
+        context.go(
+          '/booking-success',
+          extra: {
+            'serviceName': 'The Signature Royal Cut',
+            'dateTime': 'Oct 5, $_selectedTimeSlot',
+            'barberName': 'Julian Vane',
+          },
+        );
       }
     });
+
+
   }
 
   void _showErrorSnackBar(String message) {
@@ -185,11 +194,10 @@ class _BookingPageState extends State<BookingPage> {
             child: _buildBottomNavigationBar(),
           ),
 
-          // Success Modal Dialog Overlay
-          if (_showSuccessModal) _buildSuccessModalOverlay(),
         ],
       ),
     );
+
   }
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -930,122 +938,7 @@ class _BookingPageState extends State<BookingPage> {
     );
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // ── SUCCESS MODAL OVERLAY WIDGET ───────────────────────────────────────────
-  // ───────────────────────────────────────────────────────────────────────────
 
-  Widget _buildSuccessModalOverlay() {
-    return Positioned.fill(
-      child: Container(
-        color: Colors.black.withValues(alpha: 0.9),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-          child: Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 24),
-              padding: const EdgeInsets.all(32),
-              constraints: const BoxConstraints(maxWidth: 340),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundCard,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.goldLight.withValues(alpha: 0.3),
-                  width: 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.goldLight.withValues(alpha: 0.1),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Gold Check Circle
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.goldLight.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.goldLight,
-                        size: 48,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Headline
-                  Text(
-                    'Confirmed!',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.goldLight,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Message text
-                  Text(
-                    'Your appointment at Elite Cuts is secured. See you on October 5th.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.jost(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.white60,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // CTA Button
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _showSuccessModal = false;
-                      });
-                      context.go('/home');
-                    },
-                    child: Container(
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppColors.goldLight.withValues(alpha: 0.4),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'BACK TO DASHBOARD',
-                          style: GoogleFonts.jost(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.white,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // ───────────────────────────────────────────────────────────────────────────
   // ── PERSISTENT BOTTOM TAB NAVIGATION BAR WIDGET ────────────────────────────

@@ -224,20 +224,33 @@ void main() {
 
     // Wait for booking simulation timer to finish
     await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
-    // Verify success modal overlay displays
-    expect(find.text('Confirmed!'), findsOneWidget);
-    expect(find.text('Your appointment at Elite Cuts is secured. See you on October 5th.'), findsOneWidget);
+    // Verify dedicated success page displays
 
-    // Tap BACK TO DASHBOARD button to return home
-    await tester.tap(find.text('BACK TO DASHBOARD'));
+
+    expect(find.text('Booking Confirmed'), findsOneWidget);
+    expect(find.text('We\'ve saved a seat for you at the gallery.'), findsOneWidget);
+    expect(find.text('The Signature Royal Cut'), findsOneWidget);
+    expect(find.text('Oct 5, 10:30 AM'), findsOneWidget);
+    expect(find.text('Julian Vane'), findsOneWidget);
+
+    // Verify buttons exist
+    expect(find.text('ADD TO CALENDAR'), findsOneWidget);
+    expect(find.text('WHATSAPP'), findsOneWidget);
+    expect(find.text('CALL US'), findsOneWidget);
+
+    // Tap BACK TO HOME to return home
+    await tester.ensureVisible(find.text('BACK TO HOME'));
+    await tester.tap(find.text('BACK TO HOME'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1000));
+
 
     // Verify we are back on the Home screen
     expect(find.text('Elite Cuts'), findsOneWidget);
   });
+
 }
 
 
