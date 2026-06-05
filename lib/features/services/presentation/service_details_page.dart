@@ -643,10 +643,13 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
       onTap: () {
         if (index == 0) {
           context.go('/home');
+        } else if (index == 2) {
+          context.push('/bookings');
         } else if (index != 1) {
           _showComingSoonSnackBar(label);
         }
       },
+
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

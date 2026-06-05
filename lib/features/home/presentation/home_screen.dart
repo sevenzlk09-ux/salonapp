@@ -597,10 +597,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildFloatingActionButton() {
     return GestureDetector(
       onTap: () {
-        setState(() => _activeTab = 2); // Switch visually to booking tab
-        _showComingSoonSnackBar('Booking calendar');
+        context.push('/bookings');
       },
       child: Container(
+
         width: 56,
         height: 56,
         decoration: BoxDecoration(
@@ -666,10 +666,13 @@ class _HomeScreenState extends State<HomeScreen> {
         });
         if (index == 1) {
           context.push('/service-details');
+        } else if (index == 2) {
+          context.push('/bookings');
         } else if (index != 0) {
           _showComingSoonSnackBar(label);
         }
       },
+
 
       behavior: HitTestBehavior.opaque,
       child: Padding(

@@ -171,6 +171,74 @@ void main() {
     // Verify we are back on the Home screen
     expect(find.text('Elite Cuts'), findsOneWidget);
   });
+
+  testWidgets('Booking page navigation and confirmation flow', (WidgetTester tester) async {
+    // Build the app
+    await tester.pumpWidget(
+      const ProviderScope(child: EliteCutsApp()),
+    );
+
+    // Wait for splash animation to finish
+    await tester.pumpAndSettle();
+
+    // Tap SKIP on Onboarding screen to go to Login page
+    await tester.tap(find.text('SKIP'));
+    await tester.pumpAndSettle();
+
+    // Scroll to and tap "Continue as Guest"
+    await tester.ensureVisible(find.text('Continue as Guest'));
+    await tester.tap(find.text('Continue as Guest'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Tap the "Bookings" tab in bottom navigation
+    await tester.tap(find.text('Bookings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are on the Bookings page
+    expect(find.text('The Signature Royal Cut'), findsOneWidget);
+    expect(find.text('\$85'), findsOneWidget);
+    expect(find.text('October 2023'), findsOneWidget);
+    expect(find.text('Available Slots'), findsOneWidget);
+
+    // Tap available time slot "10:30 AM"
+    await tester.tap(find.text('10:30 AM'));
+    await tester.pump();
+
+    // Fill in client details
+    final textFields = find.byType(TextField);
+    expect(textFields, findsNWidgets(3));
+    await tester.enterText(textFields.at(0), 'Julian Sterling');
+    await tester.enterText(textFields.at(1), '+1 (555) 000-0000');
+    await tester.enterText(textFields.at(2), 'Prefer soft blades.');
+    await tester.pump();
+
+    // Scroll to CONFIRM BOOKING button and tap it
+    await tester.ensureVisible(find.text('CONFIRM BOOKING'));
+    await tester.tap(find.text('CONFIRM BOOKING'));
+    await tester.pump();
+
+    // Verify SECURING loading state is active
+    expect(find.text('SECURING...'), findsOneWidget);
+
+    // Wait for booking simulation timer to finish
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
+
+    // Verify success modal overlay displays
+    expect(find.text('Confirmed!'), findsOneWidget);
+    expect(find.text('Your appointment at Elite Cuts is secured. See you on October 5th.'), findsOneWidget);
+
+    // Tap BACK TO DASHBOARD button to return home
+    await tester.tap(find.text('BACK TO DASHBOARD'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are back on the Home screen
+    expect(find.text('Elite Cuts'), findsOneWidget);
+  });
 }
+
 
 
