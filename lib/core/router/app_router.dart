@@ -1,13 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_animations.dart';
-import '../theme/app_colors.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/forgot_password_success_page.dart';
+import '../../features/home/presentation/home_screen.dart';
 
 /// AppRouter — Elite Cuts
 ///
@@ -91,13 +90,13 @@ final appRouter = GoRouter(
       ),
     ),
 
-    // ── Home (placeholder — replaced when Home screen is built) ─────────────
+    // ── Home ─────────────────────────────────────────────────────────────────
     GoRoute(
       path: '/home',
       name: 'home',
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
-        child: const _HomePlaceholder(),
+        child: const HomeScreen(),
         transitionsBuilder: AppAnimations.fadePageTransition,
         transitionDuration: AppAnimations.medium,
       ),
@@ -110,21 +109,4 @@ final appRouter = GoRouter(
   ],
 );
 
-/// Temporary home placeholder — replaced when the Home screen is built.
-// TODO: Remove when HomeScreen is implemented.
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
 
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.splashBackground,
-      body: Center(
-        child: Text(
-          'Home — Coming Soon',
-          style: TextStyle(color: AppColors.goldLight),
-        ),
-      ),
-    );
-  }
-}
