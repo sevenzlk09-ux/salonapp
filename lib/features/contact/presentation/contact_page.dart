@@ -791,7 +791,7 @@ class _ContactPageState extends State<ContactPage>
         } else if (index == 2) {
           context.push('/bookings');
         } else if (index == 4) {
-          _showComingSoonSnackBar('Settings');
+          context.push('/settings');
         }
         // index == 3 is Contact (current page), no-op
       },

@@ -16,22 +16,7 @@ class ServiceDetailsPage extends StatefulWidget {
 class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   final int _activeTab = 1; // 1 = Services is active on this screen
 
-  void _showComingSoonSnackBar(String featureName) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$featureName is coming soon.',
-          style: GoogleFonts.jost(
-            color: AppColors.backgroundDark,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColors.goldLight,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -647,9 +632,10 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           context.push('/bookings');
         } else if (index == 3) {
           context.push('/contact');
-        } else if (index != 1) {
-          _showComingSoonSnackBar(label);
+        } else if (index == 4) {
+          context.push('/settings');
         }
+        // index == 1 is Services (current), no-op
       },
 
       behavior: HitTestBehavior.opaque,

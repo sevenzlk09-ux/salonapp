@@ -984,9 +984,10 @@ class _BookingPageState extends State<BookingPage> {
           context.push('/service-details');
         } else if (index == 3) {
           context.push('/contact');
-        } else if (index != 2) {
-          _showComingSoonSnackBar(label);
+        } else if (index == 4) {
+          context.push('/settings');
         }
+        // index == 2 is Bookings (current), no-op
       },
       behavior: HitTestBehavior.opaque,
       child: Padding(

@@ -670,9 +670,10 @@ class _HomeScreenState extends State<HomeScreen> {
           context.push('/bookings');
         } else if (index == 3) {
           context.push('/contact');
-        } else if (index != 0) {
-          _showComingSoonSnackBar(label);
+        } else if (index == 4) {
+          context.push('/settings');
         }
+        // index == 0 is Home (current), no-op
       },
 
 
