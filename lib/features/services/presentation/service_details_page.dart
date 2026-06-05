@@ -523,27 +523,15 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   // ───────────────────────────────────────────────────────────────────────────
 
   Widget _buildVisualMastery() {
-    return AspectRatio(
+    return const AspectRatio(
       aspectRatio: 4 / 3,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.white10,
-            width: 0.5,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Image.network(
-          'https://lh3.googleusercontent.com/aida-public/AB6AXuDu4mXKAOOKLtvxi40kn1L7g-Hq8FuS-AY4QhP2Ri2QROngx22XeNlE3YlHz-GC3FSrXcdNFwWn0-_jm_d46erKxCNPcVzaXfoclGJlkX6zL63XBx3w9O8yvvEtzdWkSQKjV-aIZDhT4soLefvGbygmWkYxI5j44wNAKX8X6BDrS1dQGX5kxvyNM82ak7_Whnyf9x-i7hAWpzD3oO3KVjcNTSvxDZBP1kS8a5ktHmGFkpOf3FzGIaZO2BHpHUb-c4y2sPiw24JSGb4D',
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) =>
-              Container(color: AppColors.backgroundCard),
-        ),
+      child: _BeforeAfterImageSlider(
+        imageUrl:
+            'https://lh3.googleusercontent.com/aida-public/AB6AXuDu4mXKAOOKLtvxi40kn1L7g-Hq8FuS-AY4QhP2Ri2QROngx22XeNlE3YlHz-GC3FSrXcdNFwWn0-_jm_d46erKxCNPcVzaXfoclGJlkX6zL63XBx3w9O8yvvEtzdWkSQKjV-aIZDhT4soLefvGbygmWkYxI5j44wNAKX8X6BDrS1dQGX5kxvyNM82ak7_Whnyf9x-i7hAWpzD3oO3KVjcNTSvxDZBP1kS8a5ktHmGFkpOf3FzGIaZO2BHpHUb-c4y2sPiw24JSGb4D',
       ),
     );
   }
+
 
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -685,3 +673,217 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ── BEFORE/AFTER IMAGE SLIDER COMPARISON WIDGET ──────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _BeforeAfterImageSlider extends StatefulWidget {
+  final String imageUrl;
+
+  const _BeforeAfterImageSlider({required this.imageUrl});
+
+  @override
+  State<_BeforeAfterImageSlider> createState() => _BeforeAfterImageSliderState();
+}
+
+class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
+  double _dragPosition = 0.5; // Ranges from 0.0 to 1.0
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.white10,
+          width: 0.5,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double width = constraints.maxWidth;
+
+          return GestureDetector(
+            onHorizontalDragUpdate: (details) {
+              setState(() {
+                _dragPosition = (_dragPosition + details.primaryDelta! / width).clamp(0.0, 1.0);
+              });
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // 1. Before Image (Left half of image stretched to cover full area)
+                Positioned.fill(
+                  child: ClipRect(
+                    child: FractionallySizedBox(
+                      widthFactor: 2.0,
+                      alignment: Alignment.centerLeft,
+                      child: Image.network(
+                        widget.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(color: AppColors.backgroundCard),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // "BEFORE" label
+                Positioned(
+                  bottom: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: AppColors.white10,
+                        width: 0.5,
+                      ),
+                    ),
+
+                    child: Text(
+                      'BEFORE',
+                      style: GoogleFonts.jost(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.goldLight,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 2. After Image (Right half of image stretched, clipped to show from dragPos to 1.0)
+                Positioned.fill(
+                  child: ClipRect(
+                    clipper: _SliderClipper(_dragPosition),
+                    child: FractionallySizedBox(
+                      widthFactor: 2.0,
+                      alignment: Alignment.centerRight,
+                      child: Image.network(
+                        widget.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(color: AppColors.backgroundCard),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // "AFTER" label
+                Positioned(
+                  bottom: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(4),
+
+                      border: Border.all(
+                        color: AppColors.white10,
+                        width: 0.5,
+                      ),
+                    ),
+                    child: Text(
+                      'AFTER',
+                      style: GoogleFonts.jost(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.goldLight,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 3. Vertical Divider Line
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: width * _dragPosition - 1,
+                  child: Container(
+                    width: 2,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          AppColors.goldLight,
+                          AppColors.goldLight,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.15, 0.85, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 4. Circular Slider Handle
+                Positioned(
+                  top: (constraints.maxHeight / 2) - 20,
+                  left: width * _dragPosition - 20,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.goldLight,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 8,
+
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.backgroundDark,
+                            size: 16,
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.backgroundDark,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SliderClipper extends CustomClipper<Rect> {
+  final double dragPosition;
+
+  _SliderClipper(this.dragPosition);
+
+  @override
+  Rect getClip(Size size) {
+    return Rect.fromLTRB(size.width * dragPosition, 0.0, size.width, size.height);
+  }
+
+  @override
+  bool shouldReclip(_SliderClipper oldClipper) {
+    return oldClipper.dragPosition != dragPosition;
+  }
+}
+
