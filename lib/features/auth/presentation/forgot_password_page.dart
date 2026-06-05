@@ -66,18 +66,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
 
   void _handleResetLink() {
     if (_formKey.currentState?.validate() ?? false) {
-      final email = _emailController.text.trim();
-      // Mock reset action
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.backgroundCard,
-          content: Text(
-            'Recovery link sent to $email',
-            style: GoogleFonts.jost(color: AppColors.goldLight),
-          ),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+      context.goNamed('forgot_password_success');
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rootx/main.dart';
@@ -19,7 +20,7 @@ void main() {
     expect(find.text('EST. 1994'), findsOneWidget);
   });
 
-  testWidgets('Forgot password navigation flow', (WidgetTester tester) async {
+  testWidgets('Forgot password navigation and success flow', (WidgetTester tester) async {
     // Build the app
     await tester.pumpWidget(
       const ProviderScope(child: EliteCutsApp()),
@@ -43,9 +44,22 @@ void main() {
     // Verify we are on the Forgot Password screen
     expect(find.text('Reset Your Password'), findsOneWidget);
 
-    // Tap "BACK TO SIGN IN"
-    await tester.ensureVisible(find.text('BACK TO SIGN IN'));
-    await tester.tap(find.text('BACK TO SIGN IN'));
+    // Enter valid email address
+    await tester.enterText(find.byType(TextFormField), 'sevenzlk09@gmail.com');
+    await tester.pump();
+
+    // Tap "SEND RESET LINK"
+    await tester.ensureVisible(find.text('SEND RESET LINK'));
+    await tester.tap(find.text('SEND RESET LINK'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are on the Forgot Password Success screen
+    expect(find.text('Check Your Email'), findsOneWidget);
+
+    // Tap "Back to Sign In"
+    await tester.ensureVisible(find.text('Back to Sign In'));
+    await tester.tap(find.text('Back to Sign In'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1000));
 

@@ -7,6 +7,7 @@ import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
+import '../../features/auth/presentation/forgot_password_success_page.dart';
 
 /// AppRouter — Elite Cuts
 ///
@@ -73,6 +74,18 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
         child: const ForgotPasswordPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
+    // ── Forgot Password Success ──────────────────────────────────────────────
+    GoRoute(
+      path: '/forgot-password-success',
+      name: 'forgot_password_success',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const ForgotPasswordSuccessPage(),
         transitionsBuilder: AppAnimations.fadePageTransition,
         transitionDuration: AppAnimations.medium,
       ),
