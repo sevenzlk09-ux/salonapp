@@ -174,7 +174,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
       if (next.isComplete && !_hasNavigated) {
         _hasNavigated = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.goNamed('home');
+          if (mounted) context.goNamed('onboarding');
         });
       }
     });

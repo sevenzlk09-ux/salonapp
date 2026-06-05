@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rootx/main.dart';
 
 void main() {
-  testWidgets('Splash screen transitions to home screen', (WidgetTester tester) async {
+  testWidgets('Splash screen transitions to onboarding screen', (WidgetTester tester) async {
     // Build the app
     await tester.pumpWidget(
       const ProviderScope(child: EliteCutsApp()),
@@ -15,7 +15,7 @@ void main() {
     // Wait for all animations and routing to complete
     await tester.pumpAndSettle();
 
-    // Verify that the app navigated to the home screen
-    expect(find.text('Home — Coming Soon'), findsOneWidget);
+    // Verify that the app navigated to the onboarding screen
+    expect(find.text('EST. 1994'), findsOneWidget);
   });
 }

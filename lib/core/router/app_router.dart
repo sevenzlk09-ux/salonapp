@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_animations.dart';
 import '../theme/app_colors.dart';
 import '../../features/splash/presentation/splash_page.dart';
+import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/signup_page.dart';
 
 /// AppRouter — Elite Cuts
 ///
@@ -21,6 +24,42 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
         child: const SplashPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
+    // ── Onboarding ──────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/onboarding',
+      name: 'onboarding',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const OnboardingPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
+    // ── Login ───────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/login',
+      name: 'login',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const LoginPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
+    // ── Signup ──────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/signup',
+      name: 'signup',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const SignupPage(),
         transitionsBuilder: AppAnimations.fadePageTransition,
         transitionDuration: AppAnimations.medium,
       ),
