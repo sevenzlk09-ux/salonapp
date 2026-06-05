@@ -645,6 +645,8 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           context.go('/home');
         } else if (index == 2) {
           context.push('/bookings');
+        } else if (index == 3) {
+          context.push('/contact');
         } else if (index != 1) {
           _showComingSoonSnackBar(label);
         }

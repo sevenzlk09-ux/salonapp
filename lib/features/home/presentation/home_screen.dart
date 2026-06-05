@@ -668,6 +668,8 @@ class _HomeScreenState extends State<HomeScreen> {
           context.push('/service-details');
         } else if (index == 2) {
           context.push('/bookings');
+        } else if (index == 3) {
+          context.push('/contact');
         } else if (index != 0) {
           _showComingSoonSnackBar(label);
         }

@@ -10,6 +10,7 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/services/presentation/service_details_page.dart';
 import '../../features/bookings/presentation/booking_page.dart';
 import '../../features/bookings/presentation/booking_success_page.dart';
+import '../../features/contact/presentation/contact_page.dart';
 
 
 
@@ -151,13 +152,20 @@ final appRouter = GoRouter(
       },
     ),
 
+    // ── Contact ───────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/contact',
+      name: 'contact',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const ContactPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
     // ── Future routes — add below as screens are built ───────────────────────
-
-
-
-    // GoRoute(path: '/services',  name: 'services',  ...)
-    // GoRoute(path: '/booking',   name: 'booking',   ...)
-    // GoRoute(path: '/profile',   name: 'profile',   ...)
+    // GoRoute(path: '/settings',  name: 'settings',  ...)
   ],
 );
 

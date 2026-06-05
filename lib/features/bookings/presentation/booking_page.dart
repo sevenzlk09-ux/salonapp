@@ -982,6 +982,8 @@ class _BookingPageState extends State<BookingPage> {
           context.go('/home');
         } else if (index == 1) {
           context.push('/service-details');
+        } else if (index == 3) {
+          context.push('/contact');
         } else if (index != 2) {
           _showComingSoonSnackBar(label);
         }
