@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+
 
 /// HomeScreen — The luxury dashboard for Elite Cuts
 ///
@@ -662,10 +664,13 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() {
           _activeTab = index;
         });
-        if (index != 0) {
+        if (index == 1) {
+          context.push('/service-details');
+        } else if (index != 0) {
           _showComingSoonSnackBar(label);
         }
       },
+
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -779,7 +784,11 @@ class _ServiceCardState extends State<_ServiceCard> {
       onTapDown: (_) => setState(() => _isActive = true),
       onTapUp: (_) => setState(() => _isActive = false),
       onTapCancel: () => setState(() => _isActive = false),
+      onTap: () {
+        context.push('/service-details');
+      },
       child: Container(
+
         width: 280,
         height: 373, // 3:4 aspect ratio base (280 width -> 373 height)
         decoration: BoxDecoration(

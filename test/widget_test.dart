@@ -105,5 +105,72 @@ void main() {
     // Verify floating action calendar button and tab icon exist
     expect(find.byIcon(Icons.calendar_month_rounded), findsNWidgets(2));
   });
+
+  testWidgets('Service details page navigation and rendering', (WidgetTester tester) async {
+    // Build the app
+    await tester.pumpWidget(
+      const ProviderScope(child: EliteCutsApp()),
+    );
+
+    // Wait for splash animation to finish
+    await tester.pumpAndSettle();
+
+    // Tap SKIP on Onboarding screen to go to Login page
+    await tester.tap(find.text('SKIP'));
+    await tester.pumpAndSettle();
+
+    // Scroll to and tap "Continue as Guest"
+    await tester.ensureVisible(find.text('Continue as Guest'));
+    await tester.tap(find.text('Continue as Guest'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Scroll the main page down to make the services card visible and clickable
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    // Tap the first signature service card
+    await tester.tap(find.text('Precision Cut'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are on the Service Details page
+    expect(find.text('The Executive Grooming'), findsOneWidget);
+    expect(find.text('75 Minutes'), findsOneWidget);
+    expect(find.text('\$125.00'), findsOneWidget);
+    expect(find.text('Precision Tailoring'.toUpperCase()), findsOneWidget);
+    expect(find.text('Visual Mastery'), findsOneWidget);
+
+    // Tap the back button
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are back on the Home screen
+    expect(find.text('Elite Cuts'), findsOneWidget);
+
+    // Go to Service details page again by clicking "Precision Cut"
+    // Scroll the main page down again
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Precision Cut'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+
+
+    // Verify we are on the Service Details page again
+    expect(find.text('The Executive Grooming'), findsOneWidget);
+
+    // Tap the "Home" tab item in the bottom navigation
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+
+    // Verify we are back on the Home screen
+    expect(find.text('Elite Cuts'), findsOneWidget);
+  });
 }
+
 

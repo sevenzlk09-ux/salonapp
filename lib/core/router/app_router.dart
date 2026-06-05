@@ -7,6 +7,8 @@ import '../../features/auth/presentation/signup_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/forgot_password_success_page.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/services/presentation/service_details_page.dart';
+
 
 /// AppRouter — Elite Cuts
 ///
@@ -102,7 +104,20 @@ final appRouter = GoRouter(
       ),
     ),
 
+    // ── Service Details ──────────────────────────────────────────────────────
+    GoRoute(
+      path: '/service-details',
+      name: 'service_details',
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const ServiceDetailsPage(),
+        transitionsBuilder: AppAnimations.fadePageTransition,
+        transitionDuration: AppAnimations.medium,
+      ),
+    ),
+
     // ── Future routes — add below as screens are built ───────────────────────
+
     // GoRoute(path: '/services',  name: 'services',  ...)
     // GoRoute(path: '/booking',   name: 'booking',   ...)
     // GoRoute(path: '/profile',   name: 'profile',   ...)
