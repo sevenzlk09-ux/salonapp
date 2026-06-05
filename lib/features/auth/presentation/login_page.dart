@@ -258,9 +258,8 @@ class _LoginPageState extends State<LoginPage>
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton(
-                                        onPressed: () {
-                                          // Mock forgot password transition
-                                        },
+                                        onPressed: () =>
+                                            context.pushNamed('forgot_password'),
                                         style: TextButton.styleFrom(
                                           padding: EdgeInsets.zero,
                                           minimumSize: const Size(50, 30),
