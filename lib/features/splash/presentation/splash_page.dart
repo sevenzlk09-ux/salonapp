@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rootx/features/auth/presentation/providers/auth_provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -10,6 +11,7 @@ import 'splash_controller.dart';
 import 'widgets/splash_decorative_line.dart';
 import 'widgets/splash_logo.dart';
 import 'widgets/splash_brand_text.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 /// SplashPage — Elite Cuts
 ///
@@ -64,13 +66,6 @@ class _SplashPageState extends ConsumerState<SplashPage>
   @override
   void initState() {
     super.initState();
-
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.splashBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
 
     _initControllers();
     _initAnimations();
@@ -166,6 +161,16 @@ class _SplashPageState extends ConsumerState<SplashPage>
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: isDark ? AppColors.splashBackground : AppColors.backgroundDark,
+      systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    ));
+
     // ref.listen MUST live inside build() — hard Riverpod rule.
     // WidgetRef (ref) is only valid during the build phase.
     // addPostFrameCallback defers the actual navigation call so it
@@ -174,25 +179,32 @@ class _SplashPageState extends ConsumerState<SplashPage>
       if (next.isComplete && !_hasNavigated) {
         _hasNavigated = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.goNamed('onboarding');
+          if (mounted) {
+            final currentUser = ref.read(authRepositoryProvider).currentUser;
+            if (currentUser != null) {
+              context.goNamed('home');
+            } else {
+              context.goNamed('onboarding');
+            }
+          }
         });
       }
     });
 
     return Scaffold(
-      backgroundColor: AppColors.splashBackground,
+      backgroundColor: AppColors.backgroundDark,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment.center,
             radius: 0.65,
             colors: [
-              AppColors.splashGlowCentre,
-              AppColors.splashBackground,
+              AppColors.goldSubtle,
+              AppColors.backgroundDark,
             ],
-            stops: [0.0, 1.0],
+            stops: const [0.0, 1.0],
           ),
         ),
         child: SafeArea(

@@ -107,12 +107,12 @@ class SplashLogo extends StatelessWidget {
           width: AppSpacing.logoRingWidth,
         ),
         // ISSUE-07: AppColors tokens replace inline Color() values.
-        gradient: const RadialGradient(
+        gradient: RadialGradient(
           center: Alignment.center,
           radius: 0.9,
           colors: [
             AppColors.backgroundWarm,     // warm centre — was Color(0xFF1A1610)
-            AppColors.splashBackground,   // dark edge  — was Color(0xFF0B0B0B)
+            AppColors.backgroundDark,     // dynamic outer — was Color(0xFF0B0B0B)
           ],
         ),
       ),
@@ -167,7 +167,7 @@ class _EMonogramPainter extends CustomPainter {
     final rect = Offset.zero & size;
 
     // Gold gradient shader — references AppColors, no raw hex.
-    const gradient = LinearGradient(
+    final gradient = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [AppColors.goldLight, AppColors.goldMid, AppColors.goldDark],

@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/app_state_providers.dart';
+
 class BookingSuccessPage extends StatefulWidget {
   final String? serviceName;
   final String? dateTime;
@@ -75,12 +78,17 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
         content: Text(
           '$featureName is coming soon.',
           style: GoogleFonts.jost(
-            color: AppColors.backgroundDark,
+            color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: AppColors.goldLight,
+        backgroundColor: AppColors.backgroundCard,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.3), width: 1.0),
+        ),
       ),
     );
   }
@@ -92,60 +100,65 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
     final String timeInfo = widget.dateTime ?? 'Oct 24, 10:30 AM';
     final String barber = widget.barberName ?? 'Julian Vane';
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
-      body: Stack(
-        children: [
-          // 1. Ambient Backdrop Glows
-          Positioned.fill(
-            child: _buildAmbientBackdrop(),
-          ),
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(themeModeProvider);
+        return Scaffold(
+          backgroundColor: AppColors.backgroundDark,
+          body: Stack(
+            children: [
+              // 1. Ambient Backdrop Glows
+              Positioned.fill(
+                child: _buildAmbientBackdrop(),
+              ),
 
-          // 2. Main Scrollable Content
-          Positioned.fill(
-            child: SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenPaddingH,
-                  vertical: 24,
-                ),
-                child: Center(
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 32),
+              // 2. Main Scrollable Content
+              Positioned.fill(
+                child: SafeArea(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPaddingH,
+                      vertical: 24,
+                    ),
+                    child: Center(
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 32),
 
-                        // Animated Checkmark Section
-                        _buildCheckmarkSection(),
-                        const SizedBox(height: 32),
+                            // Animated Checkmark Section
+                            _buildCheckmarkSection(),
+                            const SizedBox(height: 32),
 
-                        // Header Headline
-                        _buildHeadlineHeader(),
-                        const SizedBox(height: 32),
+                            // Header Headline
+                            _buildHeadlineHeader(),
+                            const SizedBox(height: 32),
 
-                        // Appointment Details Card
-                        _buildAppointmentCard(service, timeInfo, barber),
-                        const SizedBox(height: 32),
+                            // Appointment Details Card
+                            _buildAppointmentCard(service, timeInfo, barber),
+                            const SizedBox(height: 32),
 
-                        // Action Navigation Buttons
-                        _buildActionButtons(),
-                        const SizedBox(height: 48),
+                            // Action Navigation Buttons
+                            _buildActionButtons(),
+                            const SizedBox(height: 48),
 
-                        // Branding Footer
-                        _buildFooterBranding(),
-                        const SizedBox(height: 24),
-                      ],
+                            // Branding Footer
+                            _buildFooterBranding(),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -382,7 +395,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                   color: AppColors.goldLight.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.content_cut_rounded,
                   color: AppColors.goldLight,
                   size: 20,
@@ -395,7 +408,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
           // Date & Time + Barber Grid
           Container(
             padding: const EdgeInsets.only(top: 20),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
                 top: BorderSide(
                   color: AppColors.white10,
@@ -422,7 +435,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_today_rounded,
                             color: AppColors.goldLight,
                             size: 16,
@@ -460,7 +473,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.person_outline_rounded,
                             color: AppColors.goldLight,
                             size: 16,
@@ -536,7 +549,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.open_in_new_rounded,
                         color: AppColors.goldLight,
                         size: 14,
@@ -580,9 +593,9 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.event_note_rounded,
-                    color: AppColors.backgroundDark,
+                    color: const Color(0xFF0B0B0B),
                     size: 18,
                   ),
                   const SizedBox(width: 8),
@@ -591,7 +604,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                     style: GoogleFonts.jost(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.backgroundDark,
+                      color: const Color(0xFF0B0B0B),
                       letterSpacing: 1.0,
                     ),
                   ),
@@ -623,7 +636,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.chat_bubble_outline_rounded,
                           color: AppColors.white90,
                           size: 18,
@@ -664,7 +677,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.call_outlined,
                           color: AppColors.white90,
                           size: 18,
@@ -699,7 +712,7 @@ class _BookingSuccessPageState extends State<BookingSuccessPage>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.arrow_back_rounded,
                     color: AppColors.white60,
                     size: 18,

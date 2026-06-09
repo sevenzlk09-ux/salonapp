@@ -12,6 +12,7 @@ import '../../features/bookings/presentation/booking_page.dart';
 import '../../features/bookings/presentation/booking_success_page.dart';
 import '../../features/contact/presentation/contact_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
+import '../../features/services/domain/models/service_model.dart';
 
 
 
@@ -126,12 +127,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/bookings',
       name: 'bookings',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const BookingPage(),
-        transitionsBuilder: AppAnimations.fadePageTransition,
-        transitionDuration: AppAnimations.medium,
-      ),
+      pageBuilder: (context, state) {
+        final extra = state.extra as ServiceModel?;
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: BookingPage(preSelectedService: extra),
+          transitionsBuilder: AppAnimations.fadePageTransition,
+          transitionDuration: AppAnimations.medium,
+        );
+      },
     ),
 
     // ── Booking Success ──────────────────────────────────────────────────────

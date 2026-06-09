@@ -2,8 +2,14 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/l10n.dart';
+import '../../../core/providers/app_state_providers.dart';
+import '../../../core/widgets/app_drawer.dart';
+import 'map_styles.dart';
 
 /// ContactPage — Elite Cuts
 ///
@@ -16,20 +22,19 @@ import '../../../core/theme/app_spacing.dart';
 ///   6. Social links row: Instagram + Facebook outline buttons.
 ///   7. WhatsApp CTA: Full-width gold button with ripple animation.
 ///   8. Shared glassmorphic 5-tab bottom navigation bar.
-class ContactPage extends StatefulWidget {
+class ContactPage extends ConsumerStatefulWidget {
   const ContactPage({super.key});
 
   @override
-  State<ContactPage> createState() => _ContactPageState();
+  ConsumerState<ContactPage> createState() => _ContactPageState();
 }
 
-class _ContactPageState extends State<ContactPage>
+class _ContactPageState extends ConsumerState<ContactPage>
     with TickerProviderStateMixin {
   final int _activeTab = 3; // Contact tab is index 3
 
-  // Bounce animation for the map location pin
-  late AnimationController _bounceController;
-  late Animation<double> _bounceAnimation;
+  GoogleMapController? _mapController;
+  final LatLng _salonLocation = const LatLng(40.758896, -73.978679);
 
   // Ripple effect state for WhatsApp button
   Offset? _rippleOffset;
@@ -46,16 +51,6 @@ class _ContactPageState extends State<ContactPage>
   @override
   void initState() {
     super.initState();
-
-    // Bounce animation for location pin — loops
-    _bounceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _bounceAnimation = Tween<double>(begin: 0.0, end: -12.0).animate(
-      CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
-    );
-    _bounceController.repeat(reverse: true);
 
     // Ripple animation for WhatsApp CTA button
     _rippleController = AnimationController(
@@ -77,8 +72,8 @@ class _ContactPageState extends State<ContactPage>
 
   @override
   void dispose() {
-    _bounceController.dispose();
     _rippleController.dispose();
+    _mapController?.dispose();
     super.dispose();
   }
 
@@ -89,12 +84,17 @@ class _ContactPageState extends State<ContactPage>
         content: Text(
           '$featureName is coming soon.',
           style: GoogleFonts.jost(
-            color: AppColors.backgroundDark,
+            color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: AppColors.goldLight,
+        backgroundColor: AppColors.backgroundCard,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.3), width: 1.0),
+        ),
       ),
     );
   }
@@ -110,8 +110,10 @@ class _ContactPageState extends State<ContactPage>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(themeModeProvider);
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
+      drawer: const AppDrawer(),
       body: Stack(
         children: [
           // Main scrollable content
@@ -198,12 +200,14 @@ class _ContactPageState extends State<ContactPage>
               children: [
                 Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => _showComingSoonSnackBar('Menu'),
-                      child: Icon(
-                        Icons.menu_rounded,
-                        color: AppColors.goldLight,
-                        size: 26,
+                    Builder(
+                      builder: (builderCtx) => GestureDetector(
+                        onTap: () => Scaffold.of(builderCtx).openDrawer(),
+                        child: Icon(
+                          Icons.menu_rounded,
+                          color: AppColors.goldLight,
+                          size: 26,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -284,60 +288,31 @@ class _ContactPageState extends State<ContactPage>
         ),
         child: Stack(
           children: [
-            // Map background — dark stylized city grid
+            // Interactive Google Map
             Positioned.fill(
-              child: _MapGridPainterWidget(),
-            ),
-
-            // Dark gradient overlay at bottom
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      AppColors.backgroundDark.withValues(alpha: 0.95),
-                    ],
-                    stops: const [0.3, 1.0],
-                  ),
+              child: GoogleMap(
+                initialCameraPosition: CameraPosition(
+                  target: _salonLocation,
+                  zoom: 15.0,
                 ),
-              ),
-            ),
-
-            // Animated bouncing pin in center
-            Positioned.fill(
-              child: Center(
-                child: AnimatedBuilder(
-                  animation: _bounceAnimation,
-                  builder: (context, child) {
-                    return Transform.translate(
-                      offset: Offset(0, _bounceAnimation.value - 20),
-                      child: child,
-                    );
-                  },
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.goldLight.withValues(alpha: 0.9),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.goldLight.withValues(alpha: 0.6),
-                          blurRadius: 20,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      color: AppColors.backgroundDark,
-                      size: 26,
+                style: AppColors.isDarkMode ? MapStyles.darkStyle : MapStyles.lightStyle,
+                onMapCreated: (GoogleMapController controller) {
+                  _mapController = controller;
+                },
+                markers: {
+                  Marker(
+                    markerId: const MarkerId('salon_location'),
+                    position: _salonLocation,
+                    icon: BitmapDescriptor.defaultMarkerWithHue(45.0), // Luxury gold hue
+                    infoWindow: const InfoWindow(
+                      title: 'Elite Cuts',
+                      snippet: 'Fifth Avenue, Suite 120, Manhattan',
                     ),
                   ),
-                ),
+                },
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                mapToolbarEnabled: false,
               ),
             ),
 
@@ -458,7 +433,7 @@ class _ContactPageState extends State<ContactPage>
         // Section header
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.schedule_rounded,
               color: AppColors.goldLight,
               size: 22,
@@ -679,9 +654,9 @@ class _ContactPageState extends State<ContactPage>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.chat_bubble_rounded,
-                          color: AppColors.backgroundDark,
+                          color: const Color(0xFF0B0B0B),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -690,7 +665,7 @@ class _ContactPageState extends State<ContactPage>
                           style: GoogleFonts.jost(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.backgroundDark,
+                            color: const Color(0xFF0B0B0B),
                             letterSpacing: 1.5,
                           ),
                         ),
@@ -713,7 +688,7 @@ class _ContactPageState extends State<ContactPage>
     return Container(
       height: 56,
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: AppColors.backgroundCard,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: AppColors.goldLight.withValues(alpha: 0.1),
@@ -747,8 +722,8 @@ class _ContactPageState extends State<ContactPage>
     return ClipRect(
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF181818).withValues(alpha: 0.95),
-          border: const Border(
+          color: AppColors.backgroundCard.withValues(alpha: 0.95),
+          border: Border(
             top: BorderSide(
               color: AppColors.white10,
               width: 0.5,
@@ -767,11 +742,11 @@ class _ContactPageState extends State<ContactPage>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildTabItem(0, Icons.home_rounded, 'Home'),
-              _buildTabItem(1, Icons.content_cut_rounded, 'Services'),
-              _buildTabItem(2, Icons.calendar_month_rounded, 'Bookings'),
-              _buildTabItem(3, Icons.chat_bubble_rounded, 'Contact'),
-              _buildTabItem(4, Icons.settings_rounded, 'Settings'),
+              _buildTabItem(0, Icons.home_rounded, 'home'.tr(ref)),
+              _buildTabItem(1, Icons.content_cut_rounded, 'services'.tr(ref)),
+              _buildTabItem(2, Icons.calendar_month_rounded, 'bookings'.tr(ref)),
+              _buildTabItem(3, Icons.chat_bubble_rounded, 'contact'.tr(ref)),
+              _buildTabItem(4, Icons.settings_rounded, 'settings'.tr(ref)),
             ],
           ),
         ),
@@ -861,7 +836,7 @@ class _HoverContactCardState extends State<_HoverContactCard> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(AppSpacing.x3l),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1B1B),
+          color: AppColors.backgroundCard,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: _pressed
@@ -881,7 +856,7 @@ class _HoverContactCardState extends State<_HoverContactCard> {
               decoration: BoxDecoration(
                 color: _pressed
                     ? AppColors.goldLight
-                    : const Color(0xFF2A2A2A),
+                    : AppColors.backgroundWarm,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -889,7 +864,7 @@ class _HoverContactCardState extends State<_HoverContactCard> {
                   widget.icon,
                   size: 22,
                   color: _pressed
-                      ? AppColors.backgroundDark
+                      ? const Color(0xFF0B0B0B)
                       : AppColors.goldLight,
                 ),
               ),
@@ -933,87 +908,4 @@ class _HoverContactCardState extends State<_HoverContactCard> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ── MAP GRID PAINTER ─────────────────────────────────────────────────────────
-// ─────────────────────────────────────────────────────────────────────────────
 
-/// Draws a stylised dark city-grid pattern on a canvas to simulate a luxury
-/// dark-mode map — avoids any network dependency for the map section.
-class _MapGridPainterWidget extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _MapGridPainter(),
-    );
-  }
-}
-
-class _MapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Dark background
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFF0E0E0E),
-    );
-
-    final Paint majorRoadPaint = Paint()
-      ..color = const Color(0xFF1E1E1E)
-      ..strokeWidth = 6.0
-      ..style = PaintingStyle.stroke;
-
-    final Paint minorRoadPaint = Paint()
-      ..color = const Color(0xFF181818)
-      ..strokeWidth = 2.0
-      ..style = PaintingStyle.stroke;
-
-    final Paint blockPaint = Paint()
-      ..color = const Color(0xFF141414)
-      ..style = PaintingStyle.fill;
-
-    // Draw city block fills
-    const double blockSize = 48.0;
-    const double roadGap = 10.0;
-    for (double x = 0; x < size.width; x += blockSize + roadGap) {
-      for (double y = 0; y < size.height; y += blockSize + roadGap) {
-        canvas.drawRect(
-          Rect.fromLTWH(x, y, blockSize, blockSize),
-          blockPaint,
-        );
-      }
-    }
-
-    // Draw horizontal major roads
-    for (double y = 0; y < size.height; y += blockSize + roadGap) {
-      canvas.drawLine(Offset(0, y - roadGap / 2),
-          Offset(size.width, y - roadGap / 2), majorRoadPaint);
-    }
-
-    // Draw vertical major roads
-    for (double x = 0; x < size.width; x += blockSize + roadGap) {
-      canvas.drawLine(Offset(x - roadGap / 2, 0),
-          Offset(x - roadGap / 2, size.height), majorRoadPaint);
-    }
-
-    // Draw subtle minor road details inside blocks
-    for (double x = 12; x < size.width; x += blockSize + roadGap) {
-      canvas.drawLine(
-          Offset(x, 0), Offset(x, size.height), minorRoadPaint);
-    }
-
-    // Subtle radial glow around center
-    final Paint glowPaint = Paint()
-      ..shader = RadialGradient(
-        center: Alignment.center,
-        radius: 0.45,
-        colors: [
-          const Color(0xFFD4AF37).withValues(alpha: 0.08),
-          Colors.transparent,
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, glowPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}

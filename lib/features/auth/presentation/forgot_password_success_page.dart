@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -64,12 +66,20 @@ class _ForgotPasswordSuccessPageState extends State<ForgotPasswordSuccessPage>
   void _handleResendLink() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: AppColors.backgroundCard,
         content: Text(
           'Recovery email resent!',
-          style: GoogleFonts.jost(color: AppColors.goldLight),
+          style: GoogleFonts.jost(
+            color: AppColors.white,
+            fontWeight: FontWeight.w600,
+          ),
         ),
+        backgroundColor: AppColors.backgroundCard,
         duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.3), width: 1.0),
+        ),
       ),
     );
   }
@@ -77,256 +87,268 @@ class _ForgotPasswordSuccessPageState extends State<ForgotPasswordSuccessPage>
   void _handleSupportContact() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: AppColors.backgroundCard,
         content: Text(
           'Support Desk: support@elitecuts.com',
-          style: GoogleFonts.jost(color: AppColors.goldLight),
+          style: GoogleFonts.jost(
+            color: AppColors.white,
+            fontWeight: FontWeight.w600,
+          ),
         ),
+        backgroundColor: AppColors.backgroundCard,
         duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.3), width: 1.0),
+        ),
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.splashBackground,
-      body: Stack(
-        children: [
-          // ── Ambient Background Atmosphere (Radial Glows) ───────────────────
-          Positioned(
-            top: 100,
-            left: -100,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.goldLight.withValues(alpha: 0.04),
-                    Colors.transparent,
-                  ],
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(themeModeProvider);
+        return Scaffold(
+          backgroundColor: AppColors.backgroundDark,
+          body: Stack(
+            children: [
+              // ── Ambient Background Atmosphere (Radial Glows) ───────────────────
+              Positioned(
+                top: 100,
+                left: -100,
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.goldLight.withValues(alpha: 0.04),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            bottom: 150,
-            right: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.goldLight.withValues(alpha: 0.04),
-                    Colors.transparent,
-                  ],
+              Positioned(
+                bottom: 150,
+                right: -100,
+                child: Container(
+                  width: 400,
+                  height: 400,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.goldLight.withValues(alpha: 0.04),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
 
-          // ── Scrollable Body Area ───────────────────────────────────────────
-          SafeArea(
-            child: SlideTransition(
-              position: _slideAnim,
-              child: FadeTransition(
-                opacity: _fadeAnim,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Top App Header
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Back Button (Left Align)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: GestureDetector(
-                              onTap: () => context.goNamed('login'),
-                              behavior: HitTestBehavior.opaque,
-                              child: const Padding(
-                                padding: EdgeInsets.all(AppSpacing.sm),
-                                child: Icon(
-                                  Icons.arrow_back_rounded,
-                                  color: AppColors.white,
-                                  size: 24,
+              // ── Scrollable Body Area ───────────────────────────────────────────
+              SafeArea(
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: FadeTransition(
+                    opacity: _fadeAnim,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Top App Header
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Back Button (Left Align)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: GestureDetector(
+                                  onTap: () => context.goNamed('login'),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Padding(
+                                    padding: EdgeInsets.all(AppSpacing.sm),
+                                    child: Icon(
+                                      Icons.arrow_back_rounded,
+                                      color: AppColors.white,
+                                      size: 24,
+                                    ),
+                                  ),
                                 ),
+                              ),
+                              // Branding Title (Center)
+                              Text(
+                                'ELITE CUTS',
+                                style: GoogleFonts.playfairDisplay(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.goldLight,
+                                  letterSpacing: 2.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        Expanded(
+                          child: SingleChildScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.screenPaddingH,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const SizedBox(height: 48), // Padding top 12
+
+                                  // Success checkmark visual element
+                                  const _BounceScaleCheckmark(),
+                                  const SizedBox(height: AppSpacing.x3l),
+
+                                  // Header Title
+                                  Text(
+                                    'Check Your Email',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.playfairDisplay(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+
+                                  // Description Paragraph
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: Text(
+                                      "We've sent a password reset link to your email address. Follow the instructions to create a new password.",
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.jost(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w400,
+                                        color: AppColors.white.withValues(alpha: 0.65),
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.x7l), // section gap
+
+                                  // Back to Sign In button
+                                  _BackToSignInButton(
+                                    onPressed: () => context.goNamed('login'),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+
+                                  // Resend Link Text Line
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        "Didn't receive the email? ",
+                                        style: GoogleFonts.jost(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w400,
+                                          color: AppColors.white.withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: _handleResendLink,
+                                        child: Text(
+                                          'Resend link',
+                                          style: GoogleFonts.jost(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.goldLight,
+                                            decoration: TextDecoration.underline,
+                                            decorationColor: AppColors.goldLight
+                                                .withValues(alpha: 0.3),
+                                            decorationThickness: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: AppSpacing.x7l),
+
+                                  // Vertical line decoration branding
+                                  Container(
+                                    width: 1,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.transparent,
+                                          AppColors.goldLight.withValues(alpha: 0.15),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 96), // Extra bottom padding
+                                ],
                               ),
                             ),
                           ),
-                          // Branding Title (Center)
-                          Text(
-                            'ELITE CUTS',
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.goldLight,
-                              letterSpacing: 2.0,
-                            ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // ── Fixed Bottom Navigation Bar (Glassmorphic Backdrop Blur) ────────
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: ClipRect(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundCard.withValues(alpha: 0.8), // low container background
+                      border: Border(
+                        top: BorderSide(
+                          color: AppColors.white10,
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          // Login Action
+                          _BottomNavAction(
+                            icon: Icons.login_rounded,
+                            label: 'Login',
+                            onPressed: () => context.goNamed('login'),
+                          ),
+                          // Support Action
+                          _BottomNavAction(
+                            icon: Icons.support_agent_rounded,
+                            label: 'Support',
+                            onPressed: _handleSupportContact,
                           ),
                         ],
                       ),
                     ),
-
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.screenPaddingH,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 48), // Padding top 12
-
-                              // Success checkmark visual element
-                              const _BounceScaleCheckmark(),
-                              const SizedBox(height: AppSpacing.x3l),
-
-                              // Header Title
-                              Text(
-                                'Check Your Email',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.playfairDisplay(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.white,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.lg),
-
-                              // Description Paragraph
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Text(
-                                  "We've sent a password reset link to your email address. Follow the instructions to create a new password.",
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.jost(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w400,
-                                    color: AppColors.white.withValues(alpha: 0.65),
-                                    height: 1.5,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.x7l), // section gap
-
-                              // Back to Sign In button
-                              _BackToSignInButton(
-                                onPressed: () => context.goNamed('login'),
-                              ),
-                              const SizedBox(height: AppSpacing.lg),
-
-                              // Resend Link Text Line
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    "Didn't receive the email? ",
-                                    style: GoogleFonts.jost(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w400,
-                                      color: AppColors.white.withValues(alpha: 0.5),
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: _handleResendLink,
-                                    child: Text(
-                                      'Resend link',
-                                      style: GoogleFonts.jost(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.goldLight,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: AppColors.goldLight
-                                            .withValues(alpha: 0.3),
-                                        decorationThickness: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.x7l),
-
-                              // Vertical line decoration branding
-                              Container(
-                                width: 1,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      AppColors.goldLight.withValues(alpha: 0.15),
-                                      Colors.transparent,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 96), // Extra bottom padding
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ── Fixed Bottom Navigation Bar (Glassmorphic Backdrop Blur) ────────
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: ClipRect(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF151515).withValues(alpha: 0.8), // low container background
-                  border: const Border(
-                    top: BorderSide(
-                      color: AppColors.white10,
-                      width: 0.5,
-                    ),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      // Login Action
-                      _BottomNavAction(
-                        icon: Icons.login_rounded,
-                        label: 'Login',
-                        onPressed: () => context.goNamed('login'),
-                      ),
-                      // Support Action
-                      _BottomNavAction(
-                        icon: Icons.support_agent_rounded,
-                        label: 'Support',
-                        onPressed: _handleSupportContact,
-                      ),
-                    ],
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -409,9 +431,9 @@ class _BounceScaleCheckmarkState extends State<_BounceScaleCheckmark>
                   spreadRadius: 2,
                 ),
               ],
-              color: const Color(0xFF1B1B1B), // low surface tier base
+              color: AppColors.backgroundCard, // low surface tier base
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_circle_rounded,
               size: 48,
               color: AppColors.goldLight,
@@ -471,7 +493,7 @@ class _BackToSignInButtonState extends State<_BackToSignInButton> {
               style: GoogleFonts.jost(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.backgroundDark,
+                color: const Color(0xFF0B0B0B),
                 letterSpacing: 0.5,
               ),
             ),

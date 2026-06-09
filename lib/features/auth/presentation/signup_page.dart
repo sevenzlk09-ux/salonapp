@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rootx/features/auth/presentation/providers/auth_provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 /// SignupPage — Premium registration screen for Elite Cuts
-///
-/// Implements the high-contrast editorial look with:
-///   1. Sharp (0px radius) input fields with a subtle gold border.
-///   2. Sharp gold call-to-action button that scales down on click.
-///   3. A custom checkbox for terms agreement.
-///   4. Smooth scrollable single-column layout with safe-area paddings.
-///   5. Fade-slide entrance animation on mount.
-class SignupPage extends StatefulWidget {
+class SignupPage extends ConsumerStatefulWidget {
   const SignupPage({super.key});
 
   @override
-  State<SignupPage> createState() => _SignupPageState();
+  ConsumerState<SignupPage> createState() => _SignupPageState();
 }
 
-class _SignupPageState extends State<SignupPage>
+class _SignupPageState extends ConsumerState<SignupPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
   late final Animation<double> _fadeAnim;
@@ -34,6 +30,7 @@ class _SignupPageState extends State<SignupPage>
   final _confirmPasswordController = TextEditingController();
 
   bool _agreeToTerms = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -73,10 +70,92 @@ class _SignupPageState extends State<SignupPage>
     super.dispose();
   }
 
+  Future<void> _handleSignup() async {
+    if (!_agreeToTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'You must agree to the Terms & Conditions.',
+            style: GoogleFonts.jost(
+              color: AppColors.isDarkMode ? const Color(0xFFFFFFFF) : const Color(0xFF141414),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          backgroundColor: AppColors.backgroundCard,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.5), width: 1.0),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+      return;
+    }
+
+    if (_formKey.currentState?.validate() ?? false) {
+      setState(() => _isLoading = true);
+      try {
+        await ref.read(authRepositoryProvider).signUp(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          fullName: _nameController.text.trim(),
+          phoneNumber: _phoneController.text.trim(),
+        );
+        if (mounted) {
+          context.goNamed('home');
+        }
+      } catch (e) {
+        if (mounted) {
+          String errorMessage = e.toString();
+          if (errorMessage.contains('AuthException')) {
+            errorMessage = errorMessage.replaceAll('AuthException: ', '');
+          }
+
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              backgroundColor: AppColors.backgroundSheet,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              title: Text(
+                'Registration Failed',
+                style: GoogleFonts.playfairDisplay(
+                  color: AppColors.goldLight,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Text(
+                errorMessage,
+                style: GoogleFonts.jost(color: AppColors.white),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'OK',
+                    style: GoogleFonts.jost(
+                      color: AppColors.goldLight,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isLoading = false);
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(themeModeProvider);
     return Scaffold(
-      backgroundColor: AppColors.splashBackground,
+      backgroundColor: AppColors.backgroundDark,
       body: SafeArea(
         child: SlideTransition(
           position: _slideAnim,
@@ -141,6 +220,12 @@ class _SignupPageState extends State<SignupPage>
                               decoration: _sharpInputDecoration(
                                 hintText: 'Alexander Sterling',
                               ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter your full name';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.xl),
 
@@ -156,6 +241,15 @@ class _SignupPageState extends State<SignupPage>
                               decoration: _sharpInputDecoration(
                                 hintText: 'alexander@luxury.com',
                               ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your email';
+                                }
+                                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                                  return 'Please enter a valid email address';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.xl),
 
@@ -171,6 +265,12 @@ class _SignupPageState extends State<SignupPage>
                               decoration: _sharpInputDecoration(
                                 hintText: '+1 (555) 000-0000',
                               ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter your phone number';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.xl),
 
@@ -186,6 +286,27 @@ class _SignupPageState extends State<SignupPage>
                               decoration: _sharpInputDecoration(
                                 hintText: '••••••••',
                               ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your password';
+                                }
+                                if (value.length < 8) {
+                                  return 'Password must be at least 8 characters';
+                                }
+                                if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                                  return 'Must contain at least 1 capital letter';
+                                }
+                                if (!RegExp(r'[a-z]').hasMatch(value)) {
+                                  return 'Must contain at least 1 small letter';
+                                }
+                                if (!RegExp(r'[0-9]').hasMatch(value)) {
+                                  return 'Must contain at least 1 number';
+                                }
+                                if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
+                                  return 'Must contain at least 1 special character';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.xl),
 
@@ -201,6 +322,15 @@ class _SignupPageState extends State<SignupPage>
                               decoration: _sharpInputDecoration(
                                 hintText: '••••••••',
                               ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please confirm your password';
+                                }
+                                if (value != _passwordController.text) {
+                                  return 'Passwords do not match';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.xl),
 
@@ -219,7 +349,7 @@ class _SignupPageState extends State<SignupPage>
                                       });
                                     },
                                     activeColor: AppColors.goldLight,
-                                    checkColor: AppColors.backgroundDark,
+                                    checkColor: const Color(0xFF0B0B0B),
                                     shape: const RoundedRectangleBorder(
                                       borderRadius: BorderRadius.zero,
                                     ),
@@ -275,7 +405,8 @@ class _SignupPageState extends State<SignupPage>
 
                             // Submit button (CREATE ACCOUNT)
                             _CreateAccountButton(
-                              onPressed: () => context.goNamed('home'),
+                              isLoading: _isLoading,
+                              onPressed: _handleSignup,
                             ),
                           ],
                         ),
@@ -291,7 +422,9 @@ class _SignupPageState extends State<SignupPage>
                             style: GoogleFonts.jost(
                               fontSize: 15,
                               fontWeight: FontWeight.w400,
-                              color: AppColors.white.withValues(alpha: 0.6),
+                              color: AppColors.isDarkMode
+                                  ? const Color(0xFFFFFFFF).withValues(alpha: 0.6)
+                                  : const Color(0xFF141414).withValues(alpha: 0.7),
                             ),
                           ),
                           GestureDetector(
@@ -341,7 +474,7 @@ class _SignupPageState extends State<SignupPage>
         fontSize: 15,
       ),
       filled: true,
-      fillColor: const Color(0xFF1F1F1F),
+      fillColor: AppColors.backgroundWarm,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.zero, // Sharp corners
@@ -350,21 +483,21 @@ class _SignupPageState extends State<SignupPage>
           width: 1.0,
         ),
       ),
-      focusedBorder: const OutlineInputBorder(
+      focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.zero,
         borderSide: BorderSide(
           color: AppColors.goldLight, // gold-border-focus
           width: 1.0,
         ),
       ),
-      errorBorder: const OutlineInputBorder(
+      errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.zero,
         borderSide: BorderSide(
           color: AppColors.error,
           width: 1.0,
         ),
       ),
-      focusedErrorBorder: const OutlineInputBorder(
+      focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.zero,
         borderSide: BorderSide(
           color: AppColors.error,
@@ -381,8 +514,9 @@ class _SignupPageState extends State<SignupPage>
 
 class _CreateAccountButton extends StatefulWidget {
   final VoidCallback onPressed;
+  final bool isLoading;
 
-  const _CreateAccountButton({required this.onPressed});
+  const _CreateAccountButton({required this.onPressed, this.isLoading = false});
 
   @override
   State<_CreateAccountButton> createState() => _CreateAccountButtonState();
@@ -394,40 +528,54 @@ class _CreateAccountButtonState extends State<_CreateAccountButton> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.98),
-      onTapUp: (_) {
+      onTapDown: widget.isLoading ? null : (_) => setState(() => _scale = 0.98),
+      onTapUp: widget.isLoading ? null : (_) {
         setState(() => _scale = 1.0);
         widget.onPressed();
       },
       onTapCancel: () => setState(() => _scale = 1.0),
       child: AnimatedScale(
-        scale: _scale,
+        scale: widget.isLoading ? 1.0 : _scale,
         duration: const Duration(milliseconds: 150),
         child: Container(
           width: double.infinity,
           height: 64, // h-16
-          decoration: const BoxDecoration(
-            color: AppColors.goldLight,
+          decoration: BoxDecoration(
+            color: widget.isLoading ? AppColors.goldLight.withValues(alpha: 0.7) : AppColors.goldLight,
             borderRadius: BorderRadius.zero, // Sharp corners
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'CREATE ACCOUNT',
-                style: GoogleFonts.jost(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.backgroundDark,
-                  letterSpacing: 2.8,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.backgroundDark,
-                size: 20,
-              ),
+              widget.isLoading
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color: const Color(0xFF0B0B0B),
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'CREATE ACCOUNT',
+                          style: GoogleFonts.jost(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF0B0B0B),
+                            letterSpacing: 2.8,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: const Color(0xFF0B0B0B),
+                          size: 20,
+                        ),
+                      ],
+                    ),
             ],
           ),
         ),

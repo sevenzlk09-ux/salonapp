@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -34,17 +36,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.splashBackground,
-      body: PageView(
-        controller: _pageController,
-        physics: const ClampingScrollPhysics(), // Clean, solid swipe boundary
-        children: [
-          _OnboardingStep1(pageController: _pageController),
-          _OnboardingStep2(pageController: _pageController),
-          _OnboardingStep3(pageController: _pageController),
-        ],
-      ),
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(themeModeProvider);
+        return Scaffold(
+          backgroundColor: AppColors.backgroundDark,
+          body: PageView(
+            controller: _pageController,
+            physics: const ClampingScrollPhysics(), // Clean, solid swipe boundary
+            children: [
+              _OnboardingStep1(pageController: _pageController),
+              _OnboardingStep2(pageController: _pageController),
+              _OnboardingStep3(pageController: _pageController),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -111,25 +118,34 @@ class _OnboardingStep1State extends State<_OnboardingStep1>
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) =>
                 Container(color: AppColors.backgroundBase),
-            color: Colors.black.withValues(alpha: 0.15),
-            colorBlendMode: BlendMode.saturation,
+            color: AppColors.isDarkMode
+                ? Colors.black.withValues(alpha: 0.15)
+                : Colors.white.withValues(alpha: 0.20),
+            colorBlendMode: AppColors.isDarkMode ? BlendMode.saturation : BlendMode.lighten,
           ),
         ),
 
-        // Gradient Overlay
+        // Theme-aware gradient overlay
         Positioned.fill(
           child: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x000B0B0B),
-                  Color(0x990B0B0B),
-                  Color(0xF20B0B0B),
-                  Color(0xFF0B0B0B),
-                ],
-                stops: [0.0, 0.40, 0.85, 1.0],
+                colors: AppColors.isDarkMode
+                    ? [
+                        AppColors.backgroundDark.withValues(alpha: 0.0),
+                        AppColors.backgroundDark.withValues(alpha: 0.6),
+                        AppColors.backgroundDark.withValues(alpha: 0.95),
+                        AppColors.backgroundDark,
+                      ]
+                    : [
+                        const Color(0xFFFAF9F6).withValues(alpha: 0.0),
+                        const Color(0xFFFAF9F6).withValues(alpha: 0.30),
+                        const Color(0xFFFAF9F6).withValues(alpha: 0.80),
+                        AppColors.backgroundDark,
+                      ],
+                stops: const [0.0, 0.40, 0.85, 1.0],
               ),
             ),
           ),
@@ -360,20 +376,27 @@ class _OnboardingStep2State extends State<_OnboardingStep2>
                               'https://lh3.googleusercontent.com/aida-public/AB6AXuBALfgxi-Ej8CEnU0mvZMJXBnIEUIxZC1Yz9BdpcjnczPq_EFXEH0TUTYT2Vw2vWKuH3_ojiMTut6Q8qDverRydnW_wODCsCypQGwUnsB3oWdGItc1YPfTC4BFk1rD7XM5512VsqvMwwSHb6pbbzxAM4wNR5J6m3pTLf-1e4LlxkQWBV-62qwRpRNptmtwWnoTcLACUmk95nM2pfBZpTPsGtl0UeZwQUtOhfg1Ny-3YAm3vYUgxoIHM-i1SiPne8ZYHytWoNIStjl3k',
                         ),
                       ),
-                      // Soft Linear Gradient Bottom Mask
+                      // Theme-aware gradient bottom mask
                       Positioned.fill(
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.transparent,
-                                Color(0x990B0B0B),
-                                Color(0xFF0B0B0B),
-                              ],
-                              stops: [0.0, 0.45, 0.85, 1.0],
+                              colors: AppColors.isDarkMode
+                                  ? [
+                                      Colors.transparent,
+                                      Colors.transparent,
+                                      AppColors.backgroundDark.withValues(alpha: 0.6),
+                                      AppColors.backgroundDark,
+                                    ]
+                                  : [
+                                      Colors.transparent,
+                                      Colors.transparent,
+                                      const Color(0xFFFAF9F6).withValues(alpha: 0.50),
+                                      AppColors.backgroundDark,
+                                    ],
+                              stops: const [0.0, 0.45, 0.85, 1.0],
                             ),
                           ),
                         ),
@@ -626,23 +649,35 @@ class _OnboardingStep3State extends State<_OnboardingStep3>
                         child: Image.network(
                           'https://lh3.googleusercontent.com/aida-public/AB6AXuAp1cYKkhA1Do6QSzO0MWRDDBO3rYp56G8OyEoPCXIvS-ZmCNxsvPmuwMQAZgbyDQdKwZ7B8aS-1HPKQOzg3qtiXnjC6vzzBCBjHiZSASrrhvhH0Gvyb-2or3laaYo8SDiGB_UMVbjPKoJedTxIm8PZdqHlHN1dASQ_roXKDtQkIuuJd9GDI5g-R1RQVJStXqso-1yj5vEkAiQGjwQl0OUa1cpGuPMNC2vyMnlgM0xV43N6RyvfkeFD-zBMaVPpKrWb2yiSsM2HxAaa',
                           fit: BoxFit.cover,
+                          color: AppColors.isDarkMode
+                              ? null
+                              : Colors.white.withValues(alpha: 0.20),
+                          colorBlendMode: AppColors.isDarkMode
+                              ? null
+                              : BlendMode.lighten,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(color: AppColors.backgroundBase),
                         ),
                       ),
-                      // Luxury gradient bottom mask matching hero-gradient
+                      // Theme-aware gradient bottom mask — luxury cream wash in light mode
                       Positioned.fill(
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [
-                                Color(0x660B0B0B),
-                                Color(0xF20B0B0B),
-                                Color(0xFF0B0B0B),
-                              ],
-                              stops: [0.0, 0.70, 1.0],
+                              colors: AppColors.isDarkMode
+                                  ? [
+                                      AppColors.backgroundDark.withValues(alpha: 0.4),
+                                      AppColors.backgroundDark.withValues(alpha: 0.95),
+                                      AppColors.backgroundDark,
+                                    ]
+                                  : [
+                                      const Color(0xFFFAF9F6).withValues(alpha: 0.20),
+                                      const Color(0xFFFAF9F6).withValues(alpha: 0.70),
+                                      AppColors.backgroundDark,
+                                    ],
+                              stops: const [0.0, 0.70, 1.0],
                             ),
                           ),
                         ),
@@ -835,8 +870,8 @@ class _OnboardingStep3State extends State<_OnboardingStep3>
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
                 colors: [
-                  AppColors.splashBackground,
-                  AppColors.splashBackground.withValues(alpha: 0.0),
+                  AppColors.backgroundDark,
+                  AppColors.backgroundDark.withValues(alpha: 0.0),
                 ],
               ),
             ),
@@ -952,6 +987,12 @@ class _ZoomingHeroImageState extends State<_ZoomingHeroImage>
           child: Image.network(
             widget.imageUrl,
             fit: BoxFit.cover,
+            color: AppColors.isDarkMode
+                ? null
+                : Colors.white.withValues(alpha: 0.20),
+            colorBlendMode: AppColors.isDarkMode
+                ? null
+                : BlendMode.lighten,
             errorBuilder: (context, error, stackTrace) =>
                 Container(color: AppColors.backgroundBase),
           ),
@@ -994,7 +1035,7 @@ class _InteractiveGlassCardState extends State<_InteractiveGlassCard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0x99141414), // rgba(20, 20, 20, 0.6)
+                color: AppColors.backgroundCard.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: AppColors.goldLight.withValues(alpha: 0.1),
@@ -1071,7 +1112,7 @@ class _BentoListTileState extends State<_BentoListTile> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1B1B), // bg-surface-container-low
+            color: AppColors.backgroundCard, // bg-surface-container-low
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: AppColors.goldLight.withValues(alpha: 0.2), // luxury-border
@@ -1143,7 +1184,7 @@ class _BentoGridTileState extends State<_BentoGridTile> {
           padding: const EdgeInsets.all(16),
           height: 110,
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1B1B), // bg-surface-container-low
+            color: AppColors.backgroundCard, // bg-surface-container-low
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: AppColors.goldLight.withValues(alpha: 0.2), // luxury-border

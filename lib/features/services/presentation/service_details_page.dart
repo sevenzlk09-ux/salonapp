@@ -1,80 +1,131 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/localization/l10n.dart';
+import '../../../core/providers/app_state_providers.dart';
+import '../../../core/widgets/app_drawer.dart';
+import '../domain/models/service_model.dart';
+import 'providers/services_provider.dart';
 
-
-class ServiceDetailsPage extends StatefulWidget {
+class ServiceDetailsPage extends ConsumerStatefulWidget {
   const ServiceDetailsPage({super.key});
 
   @override
-  State<ServiceDetailsPage> createState() => _ServiceDetailsPageState();
+  ConsumerState<ServiceDetailsPage> createState() => _ServiceDetailsPageState();
 }
 
-class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
+class _ServiceDetailsPageState extends ConsumerState<ServiceDetailsPage> {
   final int _activeTab = 1; // 1 = Services is active on this screen
 
-
+  void _showComingSoonSnackBar(String featureName) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$featureName is coming soon.',
+          style: GoogleFonts.jost(
+            color: AppColors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: AppColors.backgroundCard,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.3), width: 1.0),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight = MediaQuery.of(context).size.height;
-    final double heroHeight = (screenHeight * 0.5).clamp(400.0, 600.0);
+    ref.watch(themeModeProvider);
+    final servicesAsync = ref.watch(allServicesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
+      drawer: const AppDrawer(),
       body: Stack(
         children: [
           // Main Scrollable Area
           Positioned.fill(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.bottomNavBuffer + 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. Hero Header
-                  _buildHeroHeader(heroHeight),
+            child: Column(
+              children: [
+                // Top Custom Header
+                _buildTopAppBar(),
 
-                  // 2. Main Content
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.screenPaddingH,
-                    ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.bottomNavBuffer + 40),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: AppSpacing.xxl),
+                        // 1. Hero Header
+                        _buildHeroBanner(),
 
-                        // Quick Info Bar
-                        _buildQuickInfoBar(),
-                        const SizedBox(height: AppSpacing.x3l),
+                        // 2. Main Content
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.screenPaddingH,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: AppSpacing.xxl),
 
-                        // The Experience Title
-                        _buildSectionHeader('The Experience'),
-                        const SizedBox(height: AppSpacing.xl),
+                              // Dynamic Catalog
+                              servicesAsync.when(
+                                data: (services) => _buildServicesCatalog(services),
+                                loading: () => Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 40),
+                                    child: CircularProgressIndicator(color: AppColors.goldLight),
+                                  ),
+                                ),
+                                error: (e, s) => Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 40),
+                                    child: Text(
+                                      'Failed to load catalog menu: $e',
+                                      style: GoogleFonts.jost(color: AppColors.error),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.x7l),
 
-                        // The Experience Grid
-                        _buildExperienceGrid(),
-                        const SizedBox(height: AppSpacing.x7l),
+                              // The Experience Title
+                              _buildSectionHeader('The Elite Standard'),
+                              const SizedBox(height: AppSpacing.xl),
 
-                        // Visual Mastery Title
-                        _buildSectionHeader('Visual Mastery', showLeftBar: false),
-                        const SizedBox(height: AppSpacing.xl),
+                              // The Experience Grid
+                              _buildExperienceGrid(),
+                              const SizedBox(height: AppSpacing.x7l),
 
-                        // Visual Mastery Split Image
-                        _buildVisualMastery(),
-                        const SizedBox(height: AppSpacing.x7l),
+                              // Visual Mastery Title
+                              _buildSectionHeader('Visual Mastery', showLeftBar: false),
+                              const SizedBox(height: AppSpacing.xl),
 
-                        // Stylist Quote Card
-                        _buildStylistQuoteCard(),
-                        const SizedBox(height: AppSpacing.xxl),
+                              // Visual Mastery Split Image
+                              _buildVisualMastery(),
+                              const SizedBox(height: AppSpacing.x7l),
+
+                              // Stylist Quote Card
+                              _buildStylistQuoteCard(),
+                              const SizedBox(height: AppSpacing.xxl),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
@@ -91,92 +142,120 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // ── HERO HEADER WIDGET ─────────────────────────────────────────────────────
+  // ── APP BAR WIDGET ─────────────────────────────────────────────────────────
   // ───────────────────────────────────────────────────────────────────────────
 
-  Widget _buildHeroHeader(double height) {
+  Widget _buildTopAppBar() {
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundDark.withValues(alpha: 0.95),
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.white10,
+              width: 0.5,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Builder(
+                  builder: (builderCtx) => IconButton(
+                    icon: Icon(Icons.menu, color: AppColors.goldLight),
+                    onPressed: () => Scaffold.of(builderCtx).openDrawer(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Elite Cuts',
+                  style: GoogleFonts.playfairDisplay(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.goldLight,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: Icon(Icons.notifications_outlined, color: AppColors.goldLight),
+              onPressed: () => _showComingSoonSnackBar('Notifications'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // ── HERO BANNER WIDGET ─────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────────────────────
+
+  Widget _buildHeroBanner() {
     return Container(
-      height: height,
+      height: 240,
       color: AppColors.backgroundBase,
       child: Stack(
         children: [
-          // Hero Network Image
+          // Background cover image
           Positioned.fill(
             child: Image.network(
-              'https://lh3.googleusercontent.com/aida-public/AB6AXuC0CehcdJR6_jpwYxxLu84DE8fI43N7n3BQE8byztH2ewXgoh-5NBLty8Oa-FarLbD9qFXsOF2IA__-QiXLdIlIQ9iGDGcLMozO0-IgBq8E9AR7mA4NA7-t3IjJRASupcCgbX2QZfx41-MyrqRP-RSpHWetAbaJJvNJMCEOCQBUi2qIZwWf6F2yvdBq1hJAgbnpyE7iiAy2b91Iq71AQFIQEBimL30Xm_5VAErAcpib5uIPj3BOS0d6W1LPu9KVNhBWRdL3DrIhN5Xo',
+              'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=80&w=600',
               fit: BoxFit.cover,
+              color: AppColors.isDarkMode
+                  ? Colors.black.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.20),
+              colorBlendMode: AppColors.isDarkMode
+                  ? BlendMode.dstATop
+                  : BlendMode.lighten,
               errorBuilder: (context, error, stackTrace) =>
                   Container(color: AppColors.backgroundCard),
             ),
           ),
-
-          // Bottom Dark Gradient Fade
+          
+          // Scrim overlay
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    AppColors.backgroundDark.withValues(alpha: 0.2),
-                    AppColors.backgroundDark.withValues(alpha: 0.8),
-                    AppColors.backgroundDark,
-                  ],
-                  stops: const [0.0, 0.5, 0.85, 1.0],
+                  colors: AppColors.isDarkMode
+                      ? [
+                          Colors.transparent,
+                          const Color(0xFF0B0B0B).withValues(alpha: 0.3),
+                          AppColors.backgroundDark,
+                        ]
+                      : [
+                          Colors.transparent,
+                          const Color(0xFFFAF9F6).withValues(alpha: 0.3),
+                          AppColors.backgroundDark,
+                        ],
+                  stops: const [0.0, 0.6, 1.0],
                 ),
               ),
             ),
           ),
-
-          // Back Button (Floating Glassmorphic)
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(left: AppSpacing.screenPaddingH, top: 12),
-              child: GestureDetector(
-                onTap: () => context.pop(),
-                child: ClipOval(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.white10,
-                          width: 0.5,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.goldLight,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Hero Text Content (Signature Experience & Headline)
+          
+          // Typography text details
           Positioned(
             left: AppSpacing.screenPaddingH,
             right: AppSpacing.screenPaddingH,
-            bottom: 24,
+            bottom: 20,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Tag capsule
                 ClipRRect(
                   borderRadius: BorderRadius.circular(100),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppColors.goldLight.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(100),
@@ -186,9 +265,9 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                       ),
                     ),
                     child: Text(
-                      'SIGNATURE EXPERIENCE',
+                      'ELITE SALON MENU',
                       style: GoogleFonts.jost(
-                        fontSize: 9,
+                        fontSize: 8,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 2.0,
                         color: AppColors.goldLight,
@@ -196,17 +275,21 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                // Title
+                const SizedBox(height: 8),
                 Text(
-                  'The Executive Grooming',
+                  'Our Curated Services',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 28,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.5,
+                    fontWeight: FontWeight.bold,
                     color: AppColors.goldLight,
-                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Explore our tailored grooming treatments designed for the modern gentleman.',
+                  style: GoogleFonts.jost(
+                    fontSize: 12,
+                    color: AppColors.white60,
                   ),
                 ),
               ],
@@ -218,110 +301,184 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // ── QUICK INFO BAR WIDGET ──────────────────────────────────────────────────
+  // ── DYNAMIC SERVICES CATALOG LIST ──────────────────────────────────────────
   // ───────────────────────────────────────────────────────────────────────────
 
-  Widget _buildQuickInfoBar() {
+  Widget _buildServicesCatalog(List<ServiceModel> services) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSectionHeader('Grooming Catalog'),
+        const SizedBox(height: 20),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: services.length,
+          separatorBuilder: (context, index) => const SizedBox(height: 20),
+          itemBuilder: (context, index) {
+            final service = services[index];
+            return _buildServiceCatalogCard(service);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildServiceCatalogCard(ServiceModel service) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      height: 190,
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.goldLight.withValues(alpha: 0.1),
-          width: 1.0,
+          color: AppColors.white10,
+          width: 0.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            // Duration Item
-            Expanded(
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.schedule_rounded,
-                    color: AppColors.goldLight,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'DURATION',
-                        style: GoogleFonts.jost(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
-                          color: AppColors.white60,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '75 Minutes',
-                        style: GoogleFonts.jost(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+      child: Stack(
+        children: [
+          // Background Image
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                service.imageUrl,
+                fit: BoxFit.cover,
+                color: AppColors.isDarkMode
+                    ? Colors.black.withValues(alpha: 0.5)
+                    : Colors.white.withValues(alpha: 0.20),
+                colorBlendMode: AppColors.isDarkMode
+                    ? BlendMode.dstATop
+                    : BlendMode.lighten,
+                errorBuilder: (context, error, stackTrace) =>
+                    Container(color: AppColors.backgroundCard),
               ),
             ),
-
-            // Divider Line
-            VerticalDivider(
-              color: AppColors.goldLight.withValues(alpha: 0.15),
-              width: 1,
-              thickness: 1,
-              indent: 4,
-              endIndent: 4,
+          ),
+          
+          // Scrim overlay
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.8),
+                  ],
+                  stops: const [0.4, 1.0],
+                ),
+              ),
             ),
-            const SizedBox(width: 16),
-
-            // Investment Item
-            Expanded(
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.payments_outlined,
-                    color: AppColors.goldLight,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
+          ),
+          
+          // Info Content
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'INVESTMENT',
-                        style: GoogleFonts.jost(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
-                          color: AppColors.white60,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '\$125.00',
+                        service.name,
                         style: GoogleFonts.playfairDisplay(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            color: AppColors.goldLight,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${service.durationMinutes} Min',
+                            style: GoogleFonts.jost(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Icon(
+                            Icons.payments_outlined,
+                            color: AppColors.goldLight,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '\$${service.priceDollars}',
+                            style: GoogleFonts.playfairDisplay(
+                              color: AppColors.goldLight,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    backgroundColor: AppColors.goldLight,
+                    foregroundColor: const Color(0xFF0B0B0B),
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: () => context.go('/bookings', extra: service),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'BOOK NOW',
+                        style: GoogleFonts.jost(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 11,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -337,9 +494,9 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           Container(
             width: 4,
             height: 24,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.goldLight,
-              borderRadius: BorderRadius.all(Radius.circular(2)),
+              borderRadius: const BorderRadius.all(Radius.circular(2)),
             ),
           ),
           const SizedBox(width: 12),
@@ -370,7 +527,6 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   // ───────────────────────────────────────────────────────────────────────────
 
   Widget _buildExperienceGrid() {
-    // 2-column layout mapping with cards
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isTablet = constraints.maxWidth > 600;
@@ -517,8 +673,6 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
     );
   }
 
-
-
   // ───────────────────────────────────────────────────────────────────────────
   // ── STYLIST QUOTE CARD WIDGET ──────────────────────────────────────────────
   // ───────────────────────────────────────────────────────────────────────────
@@ -530,7 +684,7 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: const Color(0xFF0E0E0E), // very dark container
+            color: AppColors.backgroundCard, // dynamic card container
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: AppColors.white10,
@@ -576,7 +730,7 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
             child: Container(
               color: AppColors.backgroundDark,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: const Icon(
+              child: Icon(
                 Icons.format_quote_rounded,
                 color: AppColors.goldLight,
                 size: 30,
@@ -596,8 +750,8 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
     return ClipRect(
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF181818).withValues(alpha: 0.95), // elevated bg
-          border: const Border(
+          color: AppColors.backgroundCard.withValues(alpha: 0.95), // elevated bg
+          border: Border(
             top: BorderSide(
               color: AppColors.white10,
               width: 0.5,
@@ -609,11 +763,11 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildTabItem(0, Icons.home_rounded, 'Home'),
-              _buildTabItem(1, Icons.content_cut_rounded, 'Services'),
-              _buildTabItem(2, Icons.calendar_month_rounded, 'Bookings'),
-              _buildTabItem(3, Icons.chat_bubble_rounded, 'Contact'),
-              _buildTabItem(4, Icons.settings_rounded, 'Settings'),
+              _buildTabItem(0, Icons.home_rounded, 'home'.tr(ref)),
+              _buildTabItem(1, Icons.content_cut_rounded, 'services'.tr(ref)),
+              _buildTabItem(2, Icons.calendar_month_rounded, 'bookings'.tr(ref)),
+              _buildTabItem(3, Icons.chat_bubble_rounded, 'contact'.tr(ref)),
+              _buildTabItem(4, Icons.settings_rounded, 'settings'.tr(ref)),
             ],
           ),
         ),
@@ -714,6 +868,12 @@ class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
                       child: Image.network(
                         widget.imageUrl,
                         fit: BoxFit.cover,
+                        color: AppColors.isDarkMode
+                            ? null
+                            : Colors.white.withValues(alpha: 0.20),
+                        colorBlendMode: AppColors.isDarkMode
+                            ? null
+                            : BlendMode.lighten,
                         errorBuilder: (context, error, stackTrace) =>
                             Container(color: AppColors.backgroundCard),
                       ),
@@ -758,6 +918,12 @@ class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
                       child: Image.network(
                         widget.imageUrl,
                         fit: BoxFit.cover,
+                        color: AppColors.isDarkMode
+                            ? null
+                            : Colors.white.withValues(alpha: 0.20),
+                        colorBlendMode: AppColors.isDarkMode
+                            ? null
+                            : BlendMode.lighten,
                         errorBuilder: (context, error, stackTrace) =>
                             Container(color: AppColors.backgroundCard),
                       ),
@@ -799,7 +965,7 @@ class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
                   left: width * _dragPosition - 1,
                   child: Container(
                     width: 2,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -809,7 +975,7 @@ class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
                           AppColors.goldLight,
                           Colors.transparent,
                         ],
-                        stops: [0.0, 0.15, 0.85, 1.0],
+                        stops: const [0.0, 0.15, 0.85, 1.0],
                       ),
                     ),
                   ),
@@ -834,18 +1000,18 @@ class _BeforeAfterImageSliderState extends State<_BeforeAfterImageSlider> {
                         ),
                       ],
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.chevron_left_rounded,
-                            color: AppColors.backgroundDark,
+                            color: const Color(0xFF0B0B0B),
                             size: 16,
                           ),
                           Icon(
                             Icons.chevron_right_rounded,
-                            color: AppColors.backgroundDark,
+                            color: const Color(0xFF0B0B0B),
                             size: 16,
                           ),
                         ],
@@ -877,4 +1043,3 @@ class _SliderClipper extends CustomClipper<Rect> {
     return oldClipper.dragPosition != dragPosition;
   }
 }
-

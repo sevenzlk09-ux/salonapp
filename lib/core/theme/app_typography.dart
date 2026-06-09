@@ -160,7 +160,6 @@ abstract final class AppTypography {
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: _trackingLabel,
-        color: AppColors.backgroundDark,
         height: 1.0,
       );
 
@@ -168,7 +167,6 @@ abstract final class AppTypography {
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: _trackingLabel,
-        color: AppColors.backgroundDark,
         height: 1.0,
       );
 

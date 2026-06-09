@@ -3,9 +3,15 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../services/domain/models/service_model.dart';
+import '../../services/presentation/providers/services_provider.dart';
+import '../../../core/localization/l10n.dart';
+import '../../../core/providers/app_state_providers.dart';
+import '../../../core/widgets/app_drawer.dart';
 
 
 /// HomeScreen — The luxury dashboard for Elite Cuts
@@ -17,14 +23,14 @@ import '../../../core/theme/app_spacing.dart';
 ///   4. Elite Standard value grid (Concierge, tools, barbers).
 ///   5. Loop testimonial slider ("Whispers of Perfection") with cross-fade.
 ///   6. Glassmorphic 5-tab bottom navigation bar.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   double _headerOpacity = 0.0;
 
@@ -87,22 +93,33 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: AppColors.backgroundSheet,
         content: Text(
           '$tabName screen is coming soon!',
-          style: GoogleFonts.jost(color: AppColors.goldLight),
+          style: GoogleFonts.jost(
+            color: AppColors.isDarkMode ? AppColors.white : const Color(0xFF141414),
+            fontWeight: FontWeight.w600,
+          ),
         ),
+        backgroundColor: AppColors.backgroundCard,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.goldLight.withValues(alpha: 0.5), width: 1.0),
+        ),
+        margin: const EdgeInsets.all(16),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(themeModeProvider);
     final double screenHeight = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      backgroundColor: AppColors.splashBackground,
+      backgroundColor: AppColors.backgroundDark,
+      drawer: const AppDrawer(),
       body: Stack(
         children: [
           // ── Scrollable Dashboard Body ──────────────────────────────────────
@@ -173,24 +190,36 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Image.network(
               'https://lh3.googleusercontent.com/aida-public/AB6AXuBU5YP0h_AyhnMJ1wlvQfpvUaUwY9LkA-MP3iEHeWxpWEB_xc3XbxQwMkA5pMG0qdxwuaf7v4nJqLBYcdmJGoI0Qr_BDM25DfjsOOvl7GWbX5t_-J_ZLUpChgvqmEncTTtsGKEWBHilStPbSGiUg8G3Z83PSoOz9ysey6u_rJGcKl9vIZfUClYM77w7DzAXkrM4RAQykkqBjsqShhTpv3T-31lbqP58Szolcuw0_L2PG1EF5sl4goD_AiWzT8N7bjbE0MjOPFbR-gH-',
               fit: BoxFit.cover,
+              color: AppColors.isDarkMode
+                  ? null
+                  : Colors.white.withValues(alpha: 0.20),
+              colorBlendMode: AppColors.isDarkMode
+                  ? null
+                  : BlendMode.lighten,
               errorBuilder: (context, error, stackTrace) =>
                   Container(color: AppColors.backgroundBase),
             ),
           ),
 
-          // Darkness overlay gradient matching hero fade-to-bottom
+          // Theme-aware gradient overlay — dark scrim in dark mode, soft cream wash in light mode
           Positioned.fill(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x220B0B0B),
-                    Color(0x990B0B0B),
-                    Color(0xFF0B0B0B),
-                  ],
-                  stops: [0.0, 0.70, 1.0],
+                  colors: AppColors.isDarkMode
+                      ? [
+                          const Color(0xFF0B0B0B).withValues(alpha: 0.13),
+                          const Color(0xFF0B0B0B).withValues(alpha: 0.55),
+                          AppColors.backgroundDark,
+                        ]
+                      : [
+                          const Color(0xFFFAF9F6).withValues(alpha: 0.05),
+                          const Color(0xFFFAF9F6).withValues(alpha: 0.35),
+                          AppColors.backgroundDark,
+                        ],
+                  stops: const [0.0, 0.65, 1.0],
                 ),
               ),
             ),
@@ -232,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 _HeroCTAButton(
-                  onPressed: () => _showComingSoonSnackBar('Booking system'),
+                  onPressed: () => context.push('/bookings'),
                 ),
               ],
             ),
@@ -263,11 +292,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Our Signature Services',
+                    'signature_services'.tr(ref),
                     style: GoogleFonts.playfairDisplay(
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.white,
+                      color: AppColors.isDarkMode ? AppColors.white : const Color(0xFF141414),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -295,40 +324,46 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // Horizontal List View
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenPaddingH,
+        // Horizontal List View (Live Data from Supabase)
+        ref.watch(featuredServicesProvider).when(
+          data: (List<ServiceModel> services) {
+            if (services.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPaddingH),
+                child: Text('No featured services available.', style: GoogleFonts.jost(color: AppColors.white60)),
+              );
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenPaddingH,
+              ),
+              child: Row(
+                children: [
+                  ...services.map((service) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.lg),
+                      child: _ServiceCard(
+                        name: service.name,
+                        price: '\$${service.priceDollars}',
+                        duration: '${service.durationMinutes} MIN',
+                        imageUrl: service.imageUrl,
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: 8), // trailing end margin buffer
+                ],
+              ),
+            );
+          },
+          loading: () => Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator(color: AppColors.goldLight)),
           ),
-          child: Row(
-            children: const [
-              _ServiceCard(
-                name: 'Precision Cut',
-                price: '\$65.00',
-                duration: '45 MIN',
-                imageUrl:
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuDh9Bz2XnGGmemXNeq0bDUsVAdNtIHJYOGIBXb_iqZq1izsekNbxS7uJ-QRApepjzl35sBXxlym4gcul0Z9TjxKmEhN8wHG1NISpq_DsAVPbSEWujhFjWTIDj6blFktPaGLHy0aPnmRAG5kALQ0V41Czigp1d5cEDW-S4BQZ4jasTmzqcTc4G42ULzUzhNlSsAWogt5NHPmzGaDnHcwkM1-DITp6ML5Rjny3zszXgx3ZblddZpEA-ye_DBdKV2a2YjmIvHb8XOox5Fp',
-              ),
-              SizedBox(width: AppSpacing.lg),
-              _ServiceCard(
-                name: 'Luxury Shave',
-                price: '\$50.00',
-                duration: '30 MIN',
-                imageUrl:
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuAZ3gnO1xHQ6635Zp5qHbG3qr67M-sVraI8WXcEBeYi6xNX-OKZZIKPxFB922qBqPV2mGn68oQWSpNjk7EDvDQxs5CW2xpIolJ-O8ip4l48QQCeFXq34RLt_MCjqvza7BC_TQNDczHLBjcxwtmcd4T2YC0KUOePD-2KwrFQGM9uebX632XEMroU9wpvX6bdb8Zfn-k8rxsyVK5GyOlPO1UZI2GTY5WZmVTIt6ZRqL-iaHnwjbxMNfNnOrf3VVy4AjPq61844RRPylwr',
-              ),
-              SizedBox(width: AppSpacing.lg),
-              _ServiceCard(
-                name: 'Signature Styling',
-                price: '\$85.00',
-                duration: '60 MIN',
-                imageUrl:
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuCQsyw3BY0iyD-eIvRgg1msiW8BPXuJD2KX3zfhP-l4osgRiZWK-CTPvEHj1cJK93gc486b06UHAYG0rrcNzHUNHzvpOsR96WlrER1wyNfr-YdGzDb2EwOiGbkGjCLWmb42GLWfjIuz09PuI159GX3oqr54ycggIOAhW5SkerZA4uM8XDXfS86ONgmUiy_M_meoBsg6iTdFqoj2e5yCiX4SwD4OJJ_E0wMFmbze3jzB1YZHsslm1Kxtn5N8qyE_bRXrQkDtze1GPwLu',
-              ),
-              SizedBox(width: 8), // trailing end margin buffer
-            ],
+          error: (error, stack) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPaddingH),
+            child: Text('Failed to load services', style: GoogleFonts.jost(color: AppColors.error)),
           ),
         ),
       ],
@@ -349,33 +384,33 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'The Elite Standard',
+            'elite_standard'.tr(ref),
             textAlign: TextAlign.center,
             style: GoogleFonts.playfairDisplay(
               fontSize: 26,
               fontWeight: FontWeight.w600,
-              color: AppColors.white,
+              color: AppColors.isDarkMode ? AppColors.white : const Color(0xFF141414),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
 
           // Grid style stack cards
           Column(
-            children: const [
+            children: [
               _EliteStandardCard(
                 icon: Icons.diamond_rounded,
                 title: 'Artisanal Craft',
                 description:
                     'Master barbers with decades of collective experience in precision grooming.',
               ),
-              SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.md),
               _EliteStandardCard(
                 icon: Icons.content_cut_rounded,
                 title: 'Premium Tools',
                 description:
                     'We use only the finest Japanese steel and organic luxury styling products.',
               ),
-              SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.md),
               _EliteStandardCard(
                 icon: Icons.local_cafe_rounded,
                 title: 'Concierge Bar',
@@ -397,7 +432,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final testimonial = _testimonials[_testimonialIndex];
 
     return Container(
-      color: const Color(0xFF0F0F0F), // surface dim variant
+      color: AppColors.backgroundWarm,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenPaddingH,
         vertical: AppSpacing.x7l,
@@ -422,11 +457,11 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Whispers of Perfection',
+                'whispers_perfection'.tr(ref),
                 style: GoogleFonts.playfairDisplay(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.white,
+                   fontSize: 24,
+                   fontWeight: FontWeight.w600,
+                   color: AppColors.isDarkMode ? AppColors.white : const Color(0xFF141414),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -535,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Container(
           height: 64, // h-16
           decoration: BoxDecoration(
-            color: Color(0xFF131313).withValues(alpha: _headerOpacity == 0.0 ? 0.0 : 0.90 * _headerOpacity),
+            color: AppColors.backgroundDark.withValues(alpha: _headerOpacity == 0.0 ? 0.0 : 0.90 * _headerOpacity),
             border: Border(
               bottom: BorderSide(
                 color: AppColors.goldLight.withValues(alpha: 0.1 * _headerOpacity),
@@ -548,14 +583,16 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Menu Button
-              GestureDetector(
-                onTap: () => _showComingSoonSnackBar('Menu'),
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(
-                    Icons.menu_rounded,
-                    color: AppColors.goldLight,
-                    size: 24,
+              Builder(
+                builder: (builderCtx) => GestureDetector(
+                  onTap: () => Scaffold.of(builderCtx).openDrawer(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.menu_rounded,
+                      color: AppColors.goldLight,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
@@ -574,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // Notifications
               GestureDetector(
                 onTap: () => _showComingSoonSnackBar('Notifications'),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(8),
                   child: Icon(
                     Icons.notifications_rounded,
@@ -614,9 +651,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        child: const Icon(
+        child: Icon(
           Icons.calendar_month_rounded,
-          color: AppColors.backgroundDark,
+          color: const Color(0xFF0B0B0B),
           size: 24,
         ),
       ),
@@ -631,8 +668,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return ClipRect(
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF181818).withValues(alpha: 0.95), // elevated bg
-          border: const Border(
+          color: AppColors.backgroundCard.withValues(alpha: 0.95),
+          border: Border(
             top: BorderSide(
               color: AppColors.white10,
               width: 0.5,
@@ -644,11 +681,11 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildTabItem(0, Icons.home_rounded, 'Home'),
-              _buildTabItem(1, Icons.content_cut_rounded, 'Services'),
-              _buildTabItem(2, Icons.calendar_month_rounded, 'Bookings'),
-              _buildTabItem(3, Icons.chat_bubble_rounded, 'Contact'),
-              _buildTabItem(4, Icons.settings_rounded, 'Settings'),
+              _buildTabItem(0, Icons.home_rounded, 'home'.tr(ref)),
+              _buildTabItem(1, Icons.content_cut_rounded, 'services'.tr(ref)),
+              _buildTabItem(2, Icons.calendar_month_rounded, 'bookings'.tr(ref)),
+              _buildTabItem(3, Icons.chat_bubble_rounded, 'contact'.tr(ref)),
+              _buildTabItem(4, Icons.settings_rounded, 'settings'.tr(ref)),
             ],
           ),
         ),
@@ -686,7 +723,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               icon,
               size: 24,
-              color: isActive ? AppColors.goldLight : AppColors.white60,
+              color: isActive
+                  ? AppColors.goldLight
+                  : (AppColors.isDarkMode ? const Color(0x99FFFFFF) : const Color(0x99141414)),
             ),
             const SizedBox(height: 4),
             Text(
@@ -694,7 +733,9 @@ class _HomeScreenState extends State<HomeScreen> {
               style: GoogleFonts.jost(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: isActive ? AppColors.goldLight : AppColors.white60,
+                color: isActive
+                    ? AppColors.goldLight
+                    : (AppColors.isDarkMode ? const Color(0x99FFFFFF) : const Color(0x99141414)),
               ),
             ),
           ],
@@ -708,16 +749,16 @@ class _HomeScreenState extends State<HomeScreen> {
 // ── HERO CTA BUTTON WIDGET ───────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _HeroCTAButton extends StatefulWidget {
+class _HeroCTAButton extends ConsumerStatefulWidget {
   final VoidCallback onPressed;
 
   const _HeroCTAButton({required this.onPressed});
 
   @override
-  State<_HeroCTAButton> createState() => _HeroCTAButtonState();
+  ConsumerState<_HeroCTAButton> createState() => _HeroCTAButtonState();
 }
 
-class _HeroCTAButtonState extends State<_HeroCTAButton> {
+class _HeroCTAButtonState extends ConsumerState<_HeroCTAButton> {
   double _scale = 1.0;
 
   @override
@@ -746,11 +787,11 @@ class _HeroCTAButtonState extends State<_HeroCTAButton> {
             ],
           ),
           child: Text(
-            'BOOK NOW',
+            'book_now'.tr(ref),
             style: GoogleFonts.jost(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.backgroundDark,
+              color: const Color(0xFF0B0B0B),
               letterSpacing: 1.5,
             ),
           ),
@@ -823,6 +864,12 @@ class _ServiceCardState extends State<_ServiceCard> {
                   child: Image.network(
                     widget.imageUrl,
                     fit: BoxFit.cover,
+                    color: AppColors.isDarkMode
+                        ? null
+                        : Colors.white.withValues(alpha: 0.20),
+                    colorBlendMode: AppColors.isDarkMode
+                        ? null
+                        : BlendMode.lighten,
                     errorBuilder: (context, error, stackTrace) =>
                         Container(color: AppColors.backgroundBase),
                   ),
@@ -841,8 +888,8 @@ class _ServiceCardState extends State<_ServiceCard> {
                   filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF131313).withValues(alpha: 0.85),
-                      border: const Border(
+                      color: AppColors.backgroundCard.withValues(alpha: 0.85),
+                      border: Border(
                         left: BorderSide(
                           color: AppColors.goldLight,
                           width: 2.0,
@@ -904,7 +951,7 @@ class _EliteStandardCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1B1B), // bg-surface-container
+        color: AppColors.backgroundCard,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: AppColors.goldLight.withValues(alpha: 0.1),
@@ -925,7 +972,7 @@ class _EliteStandardCard extends StatelessWidget {
             style: GoogleFonts.playfairDisplay(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: AppColors.white,
+              color: AppColors.isDarkMode ? const Color(0xFFFFFFFF) : const Color(0xFF141414),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -935,7 +982,7 @@ class _EliteStandardCard extends StatelessWidget {
             style: GoogleFonts.jost(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: AppColors.white.withValues(alpha: 0.6),
+              color: AppColors.isDarkMode ? const Color(0x99FFFFFF) : const Color(0x99141414),
               height: 1.5,
             ),
           ),

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -72,237 +74,242 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.splashBackground,
-      body: Stack(
-        children: [
-          // ── Background Atmosphere (Glow Elements) ─────────────────────────
-          Positioned(
-            top: -150,
-            right: -150,
-            child: Container(
-              width: 500,
-              height: 500,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.goldLight.withValues(alpha: 0.05),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 1.0],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -100,
-            left: -100,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.goldLight.withValues(alpha: 0.05),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 1.0],
-                ),
-              ),
-            ),
-          ),
-
-          // ── Scrollable Body Canvas ─────────────────────────────────────────
-          SafeArea(
-            child: SlideTransition(
-              position: _slideAnim,
-              child: FadeTransition(
-                opacity: _fadeAnim,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Top Bar Header
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () => context.pop(),
-                            behavior: HitTestBehavior.opaque,
-                            child: const Padding(
-                              padding: EdgeInsets.all(AppSpacing.sm),
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                color: AppColors.goldLight,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(themeModeProvider);
+        return Scaffold(
+          backgroundColor: AppColors.backgroundDark,
+          body: Stack(
+            children: [
+              // ── Background Atmosphere (Glow Elements) ─────────────────────────
+              Positioned(
+                top: -150,
+                right: -150,
+                child: Container(
+                  width: 500,
+                  height: 500,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.goldLight.withValues(alpha: 0.05),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 1.0],
                     ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -100,
+                left: -100,
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.goldLight.withValues(alpha: 0.05),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 1.0],
+                    ),
+                  ),
+                ),
+              ),
 
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(),
-                        child: Padding(
+              // ── Scrollable Body Canvas ─────────────────────────────────────────
+              SafeArea(
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: FadeTransition(
+                    opacity: _fadeAnim,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Top Bar Header
+                        Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.screenPaddingH,
+                            horizontal: AppSpacing.lg,
+                            vertical: AppSpacing.xs,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          child: Row(
                             children: [
-                              const SizedBox(height: AppSpacing.md),
-
-                              // Eye brow
-                              Text(
-                                'ACCOUNT RECOVERY',
-                                style: GoogleFonts.jost(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.goldLight,
-                                  letterSpacing: 2.8,
+                              GestureDetector(
+                                onTap: () => context.pop(),
+                                behavior: HitTestBehavior.opaque,
+                                child: Padding(
+                                  padding: EdgeInsets.all(AppSpacing.sm),
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: AppColors.goldLight,
+                                    size: 24,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.sm),
-
-                              // Heading
-                              Text(
-                                'Reset Your Password',
-                                style: GoogleFonts.playfairDisplay(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.white,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-
-                              // Description
-                              Text(
-                                "Enter the email address associated with your account and we'll send you a secure password reset link.",
-                                style: GoogleFonts.jost(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                  color: AppColors.white.withValues(alpha: 0.7),
-                                  height: 1.5,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.x7l),
-
-                              // Custom Key pulsing illustration
-                              const Center(
-                                child: _PulsingKeyIllustration(),
-                              ),
-                              const SizedBox(height: AppSpacing.x7l),
-
-                              // Form Input
-                              Form(
-                                key: _formKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    // Underline Email address Input
-                                    TextFormField(
-                                      controller: _emailController,
-                                      keyboardType: TextInputType.emailAddress,
-                                      style: GoogleFonts.jost(
-                                        color: AppColors.white,
-                                        fontSize: 16,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your email address';
-                                        }
-                                        final emailRegex = RegExp(
-                                            r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
-                                        if (!emailRegex.hasMatch(value)) {
-                                          return 'Please enter a valid email address';
-                                        }
-                                        return null;
-                                      },
-                                      decoration: InputDecoration(
-                                        labelText: 'EMAIL ADDRESS',
-                                        labelStyle: GoogleFonts.jost(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.white
-                                              .withValues(alpha: 0.6),
-                                          letterSpacing: 1.5,
-                                        ),
-                                        floatingLabelStyle: GoogleFonts.jost(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.goldLight,
-                                          letterSpacing: 2.0,
-                                        ),
-                                        alignLabelWithHint: true,
-                                        filled: false,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                                vertical: 16),
-                                        enabledBorder:
-                                            const UnderlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: Color(0xFF2B2B2B),
-                                            width: 1.0,
-                                          ),
-                                        ),
-                                        focusedBorder:
-                                            const UnderlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: AppColors.goldLight,
-                                            width: 1.0,
-                                          ),
-                                        ),
-                                        errorBorder: const UnderlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: AppColors.error,
-                                            width: 1.0,
-                                          ),
-                                        ),
-                                        focusedErrorBorder:
-                                            const UnderlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: AppColors.error,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 40),
-
-                                    // Send Reset Link Action Button
-                                    _ResetButton(
-                                      onPressed: _handleResetLink,
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-
-                                    // Back to Sign In
-                                    _BackToSignInButton(
-                                      onPressed: () => context.pop(),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xl),
                             ],
                           ),
                         ),
-                      ),
+
+                        Expanded(
+                          child: SingleChildScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.screenPaddingH,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SizedBox(height: AppSpacing.md),
+
+                                  // Eye brow
+                                  Text(
+                                    'ACCOUNT RECOVERY',
+                                    style: GoogleFonts.jost(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.goldLight,
+                                      letterSpacing: 2.8,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+
+                                  // Heading
+                                  Text(
+                                    'Reset Your Password',
+                                    style: GoogleFonts.playfairDisplay(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.white,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+
+                                  // Description
+                                  Text(
+                                    "Enter the email address associated with your account and we'll send you a secure password reset link.",
+                                    style: GoogleFonts.jost(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w400,
+                                      color: AppColors.white.withValues(alpha: 0.7),
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.x7l),
+
+                                  // Custom Key pulsing illustration
+                                  const Center(
+                                    child: _PulsingKeyIllustration(),
+                                  ),
+                                  const SizedBox(height: AppSpacing.x7l),
+
+                                  // Form Input
+                                  Form(
+                                    key: _formKey,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        // Underline Email address Input
+                                        TextFormField(
+                                          controller: _emailController,
+                                          keyboardType: TextInputType.emailAddress,
+                                          style: GoogleFonts.jost(
+                                            color: AppColors.white,
+                                            fontSize: 16,
+                                          ),
+                                          validator: (value) {
+                                            if (value == null || value.isEmpty) {
+                                              return 'Please enter your email address';
+                                            }
+                                            final emailRegex = RegExp(
+                                                r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+                                            if (!emailRegex.hasMatch(value)) {
+                                              return 'Please enter a valid email address';
+                                            }
+                                            return null;
+                                          },
+                                          decoration: InputDecoration(
+                                            labelText: 'EMAIL ADDRESS',
+                                            labelStyle: GoogleFonts.jost(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.white
+                                                  .withValues(alpha: 0.6),
+                                              letterSpacing: 1.5,
+                                            ),
+                                            floatingLabelStyle: GoogleFonts.jost(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.goldLight,
+                                              letterSpacing: 2.0,
+                                            ),
+                                            alignLabelWithHint: true,
+                                            filled: false,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                    vertical: 16),
+                                            enabledBorder:
+                                                UnderlineInputBorder(
+                                              borderSide: BorderSide(
+                                                color: AppColors.white30,
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            focusedBorder:
+                                                UnderlineInputBorder(
+                                              borderSide: BorderSide(
+                                                color: AppColors.goldLight,
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            errorBorder: UnderlineInputBorder(
+                                              borderSide: BorderSide(
+                                                color: AppColors.error,
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            focusedErrorBorder:
+                                                UnderlineInputBorder(
+                                              borderSide: BorderSide(
+                                                color: AppColors.error,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 40),
+
+                                        // Send Reset Link Action Button
+                                        _ResetButton(
+                                          onPressed: _handleResetLink,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+
+                                        // Back to Sign In
+                                        _BackToSignInButton(
+                                          onPressed: () => context.pop(),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xl),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -395,7 +402,7 @@ class _PulsingKeyIllustrationPainter extends CustomPainter {
 
     // 3. Middle Base Container
     final bgPaint = Paint()
-      ..color = const Color(0xFF1C1B1B) // bg-surface-container-low
+      ..color = AppColors.backgroundWarm // bg-surface-container-low
       ..style = PaintingStyle.fill;
     canvas.drawCircle(Offset(cx, cy), baseRadius, bgPaint);
 
@@ -533,7 +540,7 @@ class _ResetButtonState extends State<_ResetButton> {
               style: GoogleFonts.jost(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.backgroundDark,
+                color: const Color(0xFF0B0B0B),
                 letterSpacing: 1.0,
               ),
             ),

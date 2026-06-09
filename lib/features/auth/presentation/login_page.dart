@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rootx/features/auth/presentation/providers/auth_provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/providers/app_state_providers.dart';
 
 /// LoginPage — The premium login screen for Elite Cuts
-///
-/// Features:
-///   1. Hero image banner with deep gradient overlay.
-///   2. Brand title "ELITE CUTS" overlaid.
-///   3. Sleek forms for Email and Password with custom active toggle for visibility.
-///   4. Standard Gold Sign In button with tap scaling.
-///   5. Vector-drawn Google and Apple button layouts.
-///   6. Animated staggered slide-fade in on mount.
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage>
+class _LoginPageState extends ConsumerState<LoginPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
   late final Animation<double> _fadeAnim;
@@ -32,6 +27,7 @@ class _LoginPageState extends State<LoginPage>
   final _passwordController = TextEditingController();
 
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -68,12 +64,72 @@ class _LoginPageState extends State<LoginPage>
     super.dispose();
   }
 
+  Future<void> _handleSignIn() async {
+    if (_formKey.currentState?.validate() ?? false) {
+      setState(() => _isLoading = true);
+      try {
+        await ref.read(authRepositoryProvider).signIn(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+        if (mounted) {
+          context.goNamed('home');
+        }
+      } catch (e) {
+        if (mounted) {
+          String errorMessage = e.toString();
+          if (errorMessage.contains('AuthException')) {
+            errorMessage = errorMessage.replaceAll('AuthException: ', '');
+          } else if (errorMessage.contains('Invalid login credentials')) {
+            errorMessage = 'The email or password you entered is incorrect. Please try again.';
+          }
+
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              backgroundColor: AppColors.backgroundSheet,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              title: Text(
+                'Sign In Failed',
+                style: GoogleFonts.playfairDisplay(
+                  color: AppColors.goldLight,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Text(
+                errorMessage,
+                style: GoogleFonts.jost(color: AppColors.white),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'OK',
+                    style: GoogleFonts.jost(
+                      color: AppColors.goldLight,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isLoading = false);
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(themeModeProvider);
     final double screenHeight = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      backgroundColor: AppColors.splashBackground,
+      backgroundColor: AppColors.backgroundDark,
       body: Stack(
         children: [
           // ── Scrollable Form Canvas ──────────────────────────────────────────
@@ -92,23 +148,35 @@ class _LoginPageState extends State<LoginPage>
                           child: Image.network(
                             'https://lh3.googleusercontent.com/aida-public/AB6AXuB27rZ8mmF7ExDhw7cOJsrzLSreVTW3W6wKDNCXgnsp1940Rbp1eaC1i2b1wR4yO-k1C4JRCTn5y1wuJod5niweAVvF7hqHfEsf9P3Tts6hu4YsvIsFQLSbICREG4DVxMB2zmMbS9tuBfSmV3BJAF6hC8SZFB463KtzjTcQ6e5xr-6NZfuyOyMWiV-jjNfqLC6XlfdjRidYpjkZlowwOyXDaOjNDrfoSNjhGsSXGxCHHA5tSuUoGun5iRhQthMwMVUSy9OtBCDaTVwF',
                             fit: BoxFit.cover,
+                            color: AppColors.isDarkMode
+                                ? null
+                                : Colors.white.withValues(alpha: 0.20),
+                            colorBlendMode: AppColors.isDarkMode
+                                ? null
+                                : BlendMode.lighten,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(color: AppColors.backgroundBase),
                           ),
                         ),
-                        // Linear gradient overlay matching hero-gradient
+                        // Theme-aware gradient overlay — dark scrim in dark, soft cream wash in light
                         Positioned.fill(
                           child: Container(
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0x000B0B0B),
-                                  Color(0x990B0B0B),
-                                  Color(0xFF0B0B0B),
-                                ],
-                                stops: [0.0, 0.60, 1.0],
+                                colors: AppColors.isDarkMode
+                                    ? [
+                                        AppColors.backgroundDark.withValues(alpha: 0.0),
+                                        AppColors.backgroundDark.withValues(alpha: 0.6),
+                                        AppColors.backgroundDark,
+                                      ]
+                                    : [
+                                        const Color(0xFFFAF9F6).withValues(alpha: 0.05),
+                                        const Color(0xFFFAF9F6).withValues(alpha: 0.40),
+                                        AppColors.backgroundDark,
+                                      ],
+                                stops: const [0.0, 0.60, 1.0],
                               ),
                             ),
                           ),
@@ -213,6 +281,15 @@ class _LoginPageState extends State<LoginPage>
                                       decoration: _inputDecoration(
                                         hintText: 'e.g. julian@elitecuts.com',
                                       ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter your email';
+                                        }
+                                        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                                          return 'Please enter a valid email address';
+                                        }
+                                        return null;
+                                      },
                                     ),
                                     const SizedBox(height: AppSpacing.lg),
 
@@ -251,6 +328,15 @@ class _LoginPageState extends State<LoginPage>
                                           },
                                         ),
                                       ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter your password';
+                                        }
+                                        if (value.length < 6) {
+                                          return 'Password must be at least 6 characters';
+                                        }
+                                        return null;
+                                      },
                                     ),
                                     const SizedBox(height: AppSpacing.sm),
 
@@ -278,7 +364,8 @@ class _LoginPageState extends State<LoginPage>
 
                                     // Sign In Button
                                     _SignInButton(
-                                      onPressed: () => context.goNamed('home'),
+                                      isLoading: _isLoading,
+                                      onPressed: _handleSignIn,
                                     ),
                                   ],
                                 ),
@@ -291,7 +378,9 @@ class _LoginPageState extends State<LoginPage>
                                   Expanded(
                                     child: Container(
                                       height: 0.5,
-                                      color: AppColors.white.withValues(alpha: 0.15),
+                                      color: AppColors.isDarkMode
+                                          ? const Color(0xFFFFFFFF).withValues(alpha: 0.15)
+                                          : const Color(0xFF141414).withValues(alpha: 0.2),
                                     ),
                                   ),
                                   Padding(
@@ -303,7 +392,9 @@ class _LoginPageState extends State<LoginPage>
                                       style: GoogleFonts.jost(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w500,
-                                        color: AppColors.white.withValues(alpha: 0.4),
+                                        color: AppColors.isDarkMode
+                                            ? const Color(0xFFFFFFFF).withValues(alpha: 0.4)
+                                            : const Color(0xFF141414).withValues(alpha: 0.5),
                                         letterSpacing: 1.5,
                                       ),
                                     ),
@@ -311,7 +402,9 @@ class _LoginPageState extends State<LoginPage>
                                   Expanded(
                                     child: Container(
                                       height: 0.5,
-                                      color: AppColors.white.withValues(alpha: 0.15),
+                                      color: AppColors.isDarkMode
+                                          ? const Color(0xFFFFFFFF).withValues(alpha: 0.15)
+                                          : const Color(0xFF141414).withValues(alpha: 0.2),
                                     ),
                                   ),
                                 ],
@@ -364,7 +457,9 @@ class _LoginPageState extends State<LoginPage>
                                     style: GoogleFonts.jost(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w400,
-                                      color: AppColors.white.withValues(alpha: 0.6),
+                                      color: AppColors.isDarkMode
+                                          ? const Color(0xFFFFFFFF).withValues(alpha: 0.6)
+                                          : const Color(0xFF141414).withValues(alpha: 0.7),
                                     ),
                                   ),
                                   GestureDetector(
@@ -407,7 +502,7 @@ class _LoginPageState extends State<LoginPage>
         fontSize: 15,
       ),
       filled: true,
-      fillColor: const Color(0xFF1C1B1B), // bg-surface-container-low
+      fillColor: AppColors.backgroundWarm, // bg-surface-container-low
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       suffixIcon: suffixIcon,
       enabledBorder: OutlineInputBorder(
@@ -419,21 +514,21 @@ class _LoginPageState extends State<LoginPage>
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: AppColors.goldLight,
           width: 1.0,
         ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: AppColors.error,
           width: 1.0,
         ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
+        borderSide: BorderSide(
           color: AppColors.error,
           width: 1.5,
         ),
@@ -448,8 +543,9 @@ class _LoginPageState extends State<LoginPage>
 
 class _SignInButton extends StatefulWidget {
   final VoidCallback onPressed;
+  final bool isLoading;
 
-  const _SignInButton({required this.onPressed});
+  const _SignInButton({required this.onPressed, this.isLoading = false});
 
   @override
   State<_SignInButton> createState() => _SignInButtonState();
@@ -461,20 +557,20 @@ class _SignInButtonState extends State<_SignInButton> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.97),
-      onTapUp: (_) {
+      onTapDown: widget.isLoading ? null : (_) => setState(() => _scale = 0.97),
+      onTapUp: widget.isLoading ? null : (_) {
         setState(() => _scale = 1.0);
         widget.onPressed();
       },
       onTapCancel: () => setState(() => _scale = 1.0),
       child: AnimatedScale(
-        scale: _scale,
+        scale: widget.isLoading ? 1.0 : _scale,
         duration: const Duration(milliseconds: 150),
         child: Container(
           width: double.infinity,
           height: AppSpacing.buttonHeight + 4, // 56px height
           decoration: BoxDecoration(
-            color: AppColors.goldLight,
+            color: widget.isLoading ? AppColors.goldLight.withValues(alpha: 0.7) : AppColors.goldLight,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -485,15 +581,24 @@ class _SignInButtonState extends State<_SignInButton> {
             ],
           ),
           child: Center(
-            child: Text(
-              'Sign In',
-              style: GoogleFonts.jost(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppColors.backgroundDark,
-                letterSpacing: 0.5,
-              ),
-            ),
+            child: widget.isLoading
+                ? SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      color: const Color(0xFF0B0B0B),
+                      strokeWidth: 2.5,
+                    ),
+                  )
+                : Text(
+                    'Sign In',
+                    style: GoogleFonts.jost(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF0B0B0B),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
           ),
         ),
       ),
